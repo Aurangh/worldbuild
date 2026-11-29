@@ -208,6 +208,7 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
   <button id="modeBtn">GM mode</button>
   <span style="flex:1"></span>
   <button id="importBtn" class="gmonly">🖼 Import map</button>
+  <button id="floorBtn" class="gmonly" title="add floors from images, one per floor (and an optional map-floors manifest)">🏛 Floors…</button>
   <button id="buildBtn" class="gmonly">🐉 Builder</button>
   <button id="notesBtn" class="gmonly">📖 Encounter</button>
   <button id="roomsBtn" class="gmonly" title="open the encounter document at the rooms">🏠 Rooms</button>
@@ -228,6 +229,7 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
   <input id="file" type="file" accept=".json" style="display:none">
   <input id="imgfile" type="file" accept="image/*" style="display:none">
   <input id="mapimgfile" type="file" accept="image/*" style="display:none">
+  <input id="floorfile" type="file" accept="image/*,.json,application/json" multiple style="display:none">
   <input id="mdfile" type="file" accept=".md,.markdown,.txt" style="display:none">
   <input id="besfile" type="file" accept=".json" style="display:none">
 </div>
@@ -329,13 +331,9 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
     <button class="tool" data-t="unfog">☀ Unfog <small class="hint">U</small></button>
     <label class="ck" title="PC tokens reveal fog within their vision radius when they move"><input id="autoFog" type="checkbox"> auto-reveal (PC vision)</label>
     <button id="revealNow" class="ib" title="reveal fog around all PCs now">👁 Reveal from PCs</button>
-    <div class="gmonly" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-      <button id="ovLoad" class="ib" title="load a lights and layers overlay (map-overlay JSON) made in the map drawing tool">💡 Lights &amp; layers…</button><input id="ovFile" type="file" accept=".json,application/json" hidden>
-      <select id="ovTime" style="display:none" title="time of day"></select><button id="ovClear" class="ib" style="display:none" title="remove the overlay from this map">✕</button>
-      <span id="ovLayers" style="display:flex;gap:8px;flex-wrap:wrap"></span>
-    </div>
     <label class="ck" title="illumination outside any drawn room (rooms can override it)"><span class="stat">Ambient</span><select id="ambLight" style="flex:1"><option value="bright">bright</option><option value="dim">dim</option><option value="dark">dark</option></select></label>
     <label class="ck" title="how light the fog looks in the player view and PNG export (always opaque, so unexplored terrain stays hidden)"><span class="stat">Fog</span><input id="fogL" type="range" min="8" max="60" step="2" style="flex:1;min-width:0"></label>
+    <div id="flBar" class="gmonly" style="display:none;flex-direction:column;gap:4px;padding:4px 0"></div>
     <button class="tool" data-t="room">🏠 Room <small class="hint">O</small></button>
     <div id="roomopts" style="display:none">
       <select id="roomSel"></select>
@@ -659,7 +657,7 @@ function campRec(c,create){c=(c||'').trim();if(!c)return null;const m=settings.c
 function hookFor(c){const r=campRec(c);return(r&&r.webhook)||''}
 function curHook(){return st.campaign?hookFor(st.campaign):(settings.webhook||'')}
 function freshState(){return{
-  v:8,fileId:null,campaign:'',pubId:null,pubAt:0,title:'New Encounter',cols:40,rows:24,cs:28,autoFog:true,ambient:'bright',fogL:32,overlay:null,
+  v:8,fileId:null,campaign:'',pubId:null,pubAt:0,title:'New Encounter',cols:40,rows:24,cs:28,autoFog:true,ambient:'bright',fogL:32,floors:null,fl:0,pf:null,
   palette:[{c:'#7d6608',n:'rock',los:true},{c:'#aed6f1',n:'water'},{c:'#cacfd2',n:'open deck'},{c:'#1b2631',n:'wall',los:true},{c:'#f4f6f7',n:'floor'}],
   terrain:Array(40*24).fill(0),fog:Array(40*24).fill(0),roomMap:Array(40*24).fill(0),rooms:[],
   zones:[],traps:[],focus:0,followParty:true,share:null,
@@ -669,7 +667,7 @@ function log(s){(st.log=st.log||[]).push(s);if(st.log.length>800){st.log.shift()
 let lib=[],files={},draft=[];
 let ui={tool:'select',pal:1,mode:'gm',placing:null,drag:null,measure:null,rect:null,painting:false,imgTarget:null,sel:null,aoe:null,open:new Set(),col:new Set(),max:null,grp:new Set()};
 let saveT=null;
-function touch(){updateRoomsSeen();draw();renderSide();renderLog();clearTimeout(saveT);saveT=setTimeout(()=>{{const o=JSON.parse(JSON.stringify(st));if(ui.gmCs!=null)o.cs=ui.gmCs;idb.set('state',o)}},600)}
+function touch(){updateRoomsSeen();draw();renderSide();renderLog();renderFloorBar();clearTimeout(saveT);saveT=setTimeout(()=>{{const o=JSON.parse(JSON.stringify(st));if(ui.gmCs!=null)o.cs=ui.gmCs;idb.set('state',o)}},600)}
 function msg(t){const m=$('#msg');m.textContent=t;m.style.opacity=1;clearTimeout(m._t);m._t=setTimeout(()=>m.style.opacity=0,2600)}
 function colName(i){let s='';i++;while(i>0){i--;s=String.fromCharCode(65+i%26)+s;i=Math.floor(i/26)}return s}
 function idx(x,y){return y*st.cols+x}
@@ -722,7 +720,7 @@ function nextZoneN(){return(st.zones||[]).reduce((m,z)=>Math.max(m,z.n),0)+1}
 function zoneByN(n){return(st.zones||[]).find(z=>z.n===n)}
 function zoneLabel(z){return z.name?z.name:'Area '+z.n}
 function zoneAt(x,y){for(const z of st.zones||[])if(x>=z.x1&&x<=z.x2&&y>=z.y1&&y<=z.y2)return z;return null}
-function partyZone(){const pc=st.tokens.find(t=>t.pc&&!t.mk&&t.x>=0&&zoneAt(t.x,t.y));return pc?zoneAt(pc.x,pc.y):null}
+function partyZone(){const pc=T().find(t=>t.pc&&!t.mk&&t.x>=0&&zoneAt(t.x,t.y));return pc?zoneAt(pc.x,pc.y):null}
 // the area players currently see: a fixed area (focus>0) or the one the party stands in (focus -2)
 function focusZone(){return st.focus>0?zoneByN(st.focus):(st.focus===-2?partyZone():null)}
 function assignZone(r){const v=$('#zoneSel').value,nm=$('#zoneName').value.trim();
@@ -735,7 +733,7 @@ function roomBBox(n){let x1=1e9,y1=1e9,x2=-1,y2=-1;
 function viewBox(){
   if(ui.mode==='player'&&st.focus){
     let b=null;
-    if(st.focus===-1){const pc=st.tokens.find(t=>t.pc&&!t.mk&&t.x>=0&&st.roomMap[idx(t.x,t.y)]);if(pc)b=roomBBox(st.roomMap[idx(pc.x,pc.y)])}
+    if(st.focus===-1){const pc=T().find(t=>t.pc&&!t.mk&&t.x>=0&&st.roomMap[idx(t.x,t.y)]);if(pc)b=roomBBox(st.roomMap[idx(pc.x,pc.y)])}
     else if(st.focus===-3){if(st.share)b=Object.assign({},st.share)}
     else{const z=focusZone();if(z)b={x1:z.x1,y1:z.y1,x2:z.x2,y2:z.y2}}
     if(b){const p=st.focus===-3?0:2,x0=Math.max(0,b.x1-p),y0=Math.max(0,b.y1-p),x2=Math.min(st.cols-1,b.x2+p),y2=Math.min(st.rows-1,b.y2+p);
@@ -765,7 +763,7 @@ function nextRoomN(){return(st.rooms||[]).reduce((m,r)=>Math.max(m,r.n),0)+1}
 function newRoom(n,name,notes){const r={n:n||nextRoomN(),name:name||'',notes:notes||'',seen:false};st.rooms.push(r);st.rooms.sort((a,b)=>a.n-b.n);return r}
 function roomCells(n){const out=[];for(let y=0;y<st.rows;y++)for(let x=0;x<st.cols;x++)if(st.roomMap[idx(x,y)]===n)out.push([x,y]);return out}
 function roomOfToken(t){return t.x>=0?st.roomMap[idx(t.x,t.y)]:0}
-function updateRoomsSeen(){if(!st.rooms)return;for(const t of st.tokens){if(!t.pc||t.mk||t.x<0)continue;const n=roomOfToken(t),r=n&&roomByN(n);if(r&&!r.seen){r.seen=true;log('R'+st.round+': party enters '+roomLabel(r))}}}
+function updateRoomsSeen(){if(!st.rooms)return;for(const t of T()){if(!t.pc||t.mk||t.x<0)continue;const n=roomOfToken(t),r=n&&roomByN(n);if(r&&!r.seen){r.seen=true;log('R'+st.round+': party enters '+roomLabel(r))}}}
 function renderRoomOpts(){for(const id of ['#roomSel','#bRoom']){const sel=$(id);if(!sel)continue;const cur=sel.value;
   sel.innerHTML=(id==='#roomSel'?'<option value="new">＋ new room</option>':'<option value="0">no room</option>')+(st.rooms||[]).map(r=>'<option value="'+r.n+'">'+r.n+' · '+esc(roomLabel(r))+'</option>').join('');
   if([...sel.options].some(o=>o.value===cur))sel.value=cur}syncRoomLight()}
@@ -786,12 +784,12 @@ document.querySelectorAll('.pvis').forEach(b=>b.onclick=()=>{const ts=visPCs();i
 function assignRoom(r){let n=0;if(!$('#roomErase').checked){const v=$('#roomSel').value;if(v==='new'){n=newRoom().n;renderRoomOpts();$('#roomSel').value=n}else n=+v}
   for(let y=r.y1;y<=r.y2;y++)for(let x=r.x1;x<=r.x2;x++)st.roomMap[idx(x,y)]=n}
 function deployRoom(n){const cells=roomCells(n);if(!cells.length){msg('room has no cells yet — draw it with the Room tool');return 0}
-  const occ=new Set();for(const t of st.tokens)if(t.x>=0)for(let dy=0;dy<t.size;dy++)for(let dx=0;dx<t.size;dx++)occ.add((t.x+dx)+','+(t.y+dy));
+  const occ=new Set();for(const t of T())if(t.x>=0)for(let dy=0;dy<t.size;dy++)for(let dx=0;dx<t.size;dx++)occ.add((t.x+dx)+','+(t.y+dy));
   const inRoom=new Set(cells.map(c=>c.join(',')));
   const free=(x,y,s)=>{for(let dy=0;dy<s;dy++)for(let dx=0;dx<s;dx++){const k=(x+dx)+','+(y+dy);if(!inRoom.has(k)||occ.has(k)||blocksLos(x+dx,y+dy))return false}return true};
   const shuffled=cells.slice().sort(()=>Math.random()-.5);let placed=0;
   for(const t of st.tokens){if(t.room!==n||t.x>=0||t.mk)continue;const c=shuffled.find(([x,y])=>free(x,y,t.size));if(!c)continue;
-    t.x=c[0];t.y=c[1];for(let dy=0;dy<t.size;dy++)for(let dx=0;dx<t.size;dx++)occ.add((t.x+dx)+','+(t.y+dy));placed++}
+    t.x=c[0];t.y=c[1];if(st.floors)t.fl=flId();for(let dy=0;dy<t.size;dy++)for(let dx=0;dx<t.size;dx++)occ.add((t.x+dx)+','+(t.y+dy));placed++}
   msg(placed?placed+' placed in '+roomLabel(roomByN(n)):'nothing to deploy (no unplaced enemies tagged for this room, or no free cells)');return placed}
 function extractRooms(md){const RE=/^#\s+Room\s+(\d+)\s*(?:[—:\-–]\s*(.*))?$/gim;const heads=[];let m;
   while((m=RE.exec(md)))heads.push({i:m.index,len:m[0].length,n:+m[1],name:(m[2]||'').trim()});
@@ -847,7 +845,7 @@ function renderTraps(){const L=$('#traplist');if(!L)return;const ts=st.traps||[]
     d.querySelector('[data-a=go]').onclick=()=>{const w=$('#cwrap'),V=viewBox();w.scrollTo({left:Math.max(0,M+(z.x1-V.x0)*st.cs-w.clientWidth/2),top:Math.max(0,M+(z.y1-V.y0)*st.cs-w.clientHeight/2),behavior:'smooth'});msg(z.name+' at '+colName(z.x1)+(z.y1+1))};
     d.querySelector('[data-a=trig]').onclick=()=>{pushUndo();z.state='triggered';log('R'+st.round+': '+z.name+' triggers ('+trapEffect(z)+(z.dmg?', '+z.dmg:'')+')');copyText(trapCode(z),z.name+' triggered — roll codes copied');touch()};
     L.appendChild(d)})}
-function playerFxHtml(){let h='';const inside=new Set(st.tokens.filter(t=>t.pc&&!t.mk&&t.x>=0).map(roomOfToken));
+function playerFxHtml(){let h='';const inside=new Set(T().filter(t=>t.pc&&!t.mk&&t.x>=0).map(roomOfToken));
   for(const r of st.rooms){if(!inside.has(r.n))continue;const m=roomMods(r);
     if(m.length)h+='<div class="pfx"><b>'+esc(roomLabel(r))+'</b>'+m.map(x=>'<span class="pcond" style="background:#1d2b3a;border-color:#2f4a6a">'+esc(x)+'</span>').join('')+'</div>'}
   const tr=(st.traps||[]).filter(z=>z.state!=='hidden'&&!st.fog[idx(z.x1,z.y1)]);
@@ -856,9 +854,86 @@ function playerFxHtml(){let h='';const inside=new Set(st.tokens.filter(t=>t.pc&&
 
 // ---------- undo/redo ----------
 const UNDO=[],REDO=[];
-function snap(){return{j:JSON.stringify(Object.assign({},st,{bgImg:null})),bg:st.bgImg}}
+function snap(){return{j:JSON.stringify(Object.assign({},st,{bgImg:null,floors:st.floors?st.floors.map(f=>Object.assign({},f,{bgImg:null})):null})),bg:st.bgImg,fbg:st.floors?st.floors.map(f=>f.bgImg||null):null}}
 function pushUndo(){UNDO.push(snap());if(UNDO.length>40)UNDO.shift();REDO.length=0}
-function restoreSnap(s){const b=JSON.parse(s.j);b.bgImg=s.bg;loadState(b)}
+function restoreSnap(s){const b=JSON.parse(s.j);b.bgImg=s.bg;if(b.floors&&s.fbg)b.floors.forEach((f,i)=>{if(s.fbg[i])f.bgImg=s.fbg[i]});loadState(b)}
+
+// ---------- floors: one map, several levels (see the coordination spec) ----------
+// The active floor's data lives in the usual st fields; the other floors sit in st.floors[i] and are swapped in on switch.
+const FL_KEYS=['bgImg','terrain','fog','roomMap','labels','zones','traps'];
+function flId(){return st.floors?st.floors[st.fl].id:null}
+function flIdx(t){if(!st.floors)return 0;const i=st.floors.findIndex(f=>f.id===t.fl);return i<0?0:i}
+function onFl(t){return!st.floors||flIdx(t)===st.fl}
+function T(){return st.floors?st.tokens.filter(onFl):st.tokens}
+function flStore(){const f=st.floors[st.fl];for(const k of FL_KEYS)f[k]=st[k]}
+function swapFloor(i){if(!st.floors||i===st.fl||!st.floors[i])return;flStore();st.fl=i;const f=st.floors[i];for(const k of FL_KEYS){st[k]=f[k];delete f[k]}}
+function pfIdx(){if(!st.floors)return 0;const k=st.floors.findIndex(f=>f.id===st.pf);if(k>=0)return k;const pc=st.tokens.find(t=>t.pc&&!t.mk&&t.x>=0);return pc?flIdx(pc):st.fl}
+function onShownFloor(fn){if(!st.floors)return fn();const prev=st.fl,pi=pfIdx();if(pi===prev)return fn();swapFloor(pi);try{return fn()}finally{swapFloor(prev);draw()}}
+function flEnsure(){if(st.floors)return;st.floors=[{id:'f1',name:'Floor 1'}];st.fl=0;st.tokens.forEach(t=>{t.fl='f1'})}
+function flNewId(){let n=st.floors.length+1;while(st.floors.some(f=>f.id==='f'+n))n++;return'f'+n}
+function flAdd(name,bg){flEnsure();const n=st.cols*st.rows;st.floors.push({id:flNewId(),name:name,bgImg:bg||null,terrain:Array(n).fill(0),fog:Array(n).fill(0),roomMap:Array(n).fill(0),labels:[],zones:[],traps:[]})}
+function moveTokFloor(t,d){if(!st.floors)return;const i=flIdx(t)+d;if(i<0||i>=st.floors.length)return msg('no floor '+(d>0?'above':'below'));pushUndo();t.fl=st.floors[i].id;log('R'+st.round+': '+t.name+' goes '+(d>0?'up':'down')+' to '+st.floors[i].name);if(ui.sel===t.id&&t.x>=0)swapFloor(i);touch();msg(t.name+' → '+st.floors[i].name)}
+function drawGhosts(ctx,PL,cs){if(PL||!st.floors||ui.ghost===false)return;
+  for(const t of st.tokens){if(t.x<0||t.mk||onFl(t)||Math.abs(flIdx(t)-st.fl)!==1)continue;const s=t.size*cs,cx=M+t.x*cs+s/2,cy=M+t.y*cs+s/2,r=s/2-3;
+    ctx.save();ctx.globalAlpha=.3;ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle=t.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=lum(t.color)>.55?'#111':'#fff';ctx.font='bold '+Math.max(10,s*.4)+'px system-ui';ctx.fillText(t.letter,cx,cy);ctx.restore()}}
+function renderFloorBar(){const B=$('#flBar');if(!B)return;if(!st.floors){B.style.display='none';return}B.style.display='flex';
+  const cnt=i=>st.tokens.filter(t=>!t.mk&&t.x>=0&&flIdx(t)===i).length;
+  B.innerHTML='<span class="stat">Floors (top = highest)</span>'+st.floors.map((f,i)=>[f,i]).reverse().map(([f,i])=>'<button class="ib" data-fi="'+i+'" style="text-align:left;'+(i===st.fl?'background:#3b6ea8;color:#fff':'')+'">'+esc(f.name)+(cnt(i)?' · '+cnt(i):'')+'</button>').join('')+
+   '<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="ib" data-fa="ren" title="rename this floor">✎</button><button class="ib" data-fa="right" title="move this floor up the list">▲</button><button class="ib" data-fa="left" title="move this floor down the list">▼</button><button class="ib" data-fa="del" title="remove this floor">✕</button><button class="ib" data-fa="add" title="add floors from images">＋</button></div>'+
+   '<label class="ck" title="show tokens one floor up or down as faint ghosts"><input type="checkbox" data-fa="ghost"'+(ui.ghost===false?'':' checked')+'> ghosts</label>'+
+   '<label class="ck" title="the floor players see in the published image and the PNG"><span class="stat">Players</span><select data-fa="pf" style="flex:1;min-width:0"><option value="">first PC\'s floor</option>'+st.floors.map(f=>'<option value="'+esc(f.id)+'"'+(st.pf===f.id?' selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label>'}
+$('#flBar').onclick=e=>{const b=e.target.closest('button');if(!b||!st.floors)return;
+  if(b.dataset.fi!=null){swapFloor(+b.dataset.fi);ui.sel=null;touch();return}
+  const a=b.dataset.fa,i=st.fl,F=st.floors;
+  if(a==='add')return $('#floorfile').click();
+  if(a==='ren'){const n=prompt('Floor name',F[i].name);if(n&&n.trim()){pushUndo();F[i].name=n.trim();touch()}return}
+  if(a==='left'||a==='right'){const j=i+(a==='left'?-1:1);if(j<0||j>=F.length)return;pushUndo();flStore();[F[i],F[j]]=[F[j],F[i]];st.fl=j;for(const k of FL_KEYS)delete F[j][k];touch();return}
+  if(a==='del'){if(F.length<2)return msg('a map needs at least one floor');if(!confirm('Remove floor "'+F[i].name+'" with its terrain, fog and rooms? Tokens on it move to a neighbouring floor.'))return;pushUndo();
+    const gone=F[i].id,ni=i>0?i-1:1,toId=F[ni].id;st.tokens.forEach(t=>{if(flIdx(t)===i)t.fl=toId});
+    swapFloor(ni);F.splice(F.findIndex(f=>f.id===gone),1);st.fl=F.findIndex(f=>f.id===toId);if(st.pf===gone)st.pf=null;
+    if(F.length===1){st.floors=null;st.fl=0;st.pf=null;st.tokens.forEach(t=>{delete t.fl})}touch()}};
+$('#flBar').onchange=e=>{const el=e.target;if(el.dataset.fa==='pf'){pushUndo();st.pf=el.value||null;touch()}else if(el.dataset.fa==='ghost'){ui.ghost=el.checked;draw()}};
+// importing floors: images (and an optional map-floors manifest) share one crop and one grid
+const flq={files:[],names:{},on:false,fresh:false,grid:null};
+function flStem(n){return n.replace(/\.[a-z0-9]+$/i,'')}
+$('#floorBtn').onclick=()=>$('#floorfile').click();
+$('#floorfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  let imgs=fs.filter(f=>/^image\//.test(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name)),man=null;
+  for(const f of fs.filter(f=>/\.json$/i.test(f.name))){try{const d=JSON.parse(await f.text());
+    if(d&&d.kind==='map-floors'){if(+d.gct>1)return msg('this manifest needs a newer tracker (contract v'+d.gct+')');man=d}}catch(err){return msg('not a valid manifest file')}}
+  flq.names={};
+  if(man&&Array.isArray(man.floors)){const by={};imgs.forEach(f=>by[f.name]=f);const ord=[];
+    for(const x of man.floors){if(x&&x.image&&by[x.image]){ord.push(by[x.image]);flq.names[x.image]=String(x.name||flStem(x.image))}}
+    for(const f of imgs)if(!ord.includes(f))ord.push(f);imgs=ord}
+  else imgs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(!imgs.length)return msg('no floor images found');
+  flq.files=imgs;flq.on=true;flq.grid=man&&man.grid&&+man.grid.cols>1&&+man.grid.rows>1?{c:+man.grid.cols,r:+man.grid.rows}:null;
+  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{imp.im=im;imp.sx=im.width*.05;imp.sy=im.height*.05;imp.ex=im.width*.95;imp.ey=im.height*.95;imp.scale=Math.min(1,720/im.width,(window.innerHeight*.55)/im.height);icv.width=im.width*imp.scale;icv.height=im.height*imp.scale;
+    flq.fresh=isPristine()||(!st.floors&&!st.bgImg&&!st.terrain.some(v=>v)&&!st.tokens.length);$('#icols').value=flq.grid?flq.grid.c:st.cols;$('#irows').value=flq.grid?flq.grid.r:st.rows;
+    $('#iTerrain').style.display='none';$('#iBg').textContent='Use as floors ('+imgs.length+')';$('#imodal').style.display='flex';idraw()};im.src=rd.result};rd.readAsDataURL(imgs[0])};
+async function flApply(){const cols=+$('#icols').value,rows=+$('#irows').value;if(!(cols>1&&rows>1))return;
+  if((cols!==st.cols||rows!==st.rows)&&!flq.fresh)return msg('floors share the map\'s grid size ('+st.cols+'×'+st.rows+') — set the same columns and rows');
+  const fx=imp.sx/imp.im.width,fy=imp.sy/imp.im.height,fw=(imp.ex-imp.sx)/imp.im.width,fh=(imp.ey-imp.sy)/imp.im.height,out=[];
+  for(const f of flq.files){const url=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)});
+    const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=url});if(!im){msg('could not read '+f.name);continue}
+    const w=im.width*fw,h=im.height*fh,sc=Math.min(1,2000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+    c.getContext('2d').drawImage(im,im.width*fx,im.height*fy,w,h,0,0,c.width,c.height);out.push({name:flq.names[f.name]||flStem(f.name),bg:c.toDataURL('image/jpeg',.8)})}
+  if(!out.length)return;pushUndo();
+  if(flq.fresh&&(cols!==st.cols||rows!==st.rows))resetGrid(cols,rows);
+  let first=0;if(flq.fresh&&!st.floors){st.bgImg=out[0].bg;st.terrain=Array(st.cols*st.rows).fill(0);flEnsure();st.floors[0].name=out[0].name;first=1}
+  for(let i=first;i<out.length;i++)flAdd(out[i].name,out[i].bg);
+  $('#imodal').style.display='none';closeFloorImport();renderPal();renderZoneOpts();updateBgBtn();touch();msg(out.length+' floor'+(out.length>1?'s':'')+' added')}
+function closeFloorImport(){flq.on=false;flq.files=[];$('#iTerrain').style.display='';$('#iBg').textContent='Use as background'}
+$('#iClose').addEventListener('click',()=>{if(flq.on)closeFloorImport()});
+$('#imodal').addEventListener('click',e=>{if(e.target.id==='imodal'&&flq.on)closeFloorImport()});
+
+// ---------- carried light: a glow that follows a token (bright and dim radius in feet) ----------
+function hexA(h,a){h=/^#[0-9a-f]{6}$/i.test(h||'')?h:'#ffb347';return'rgba('+parseInt(h.slice(1,3),16)+','+parseInt(h.slice(3,5),16)+','+parseInt(h.slice(5,7),16)+','+a+')'}
+function drawCarriedLights(ctx,PL,cs){const ts=T().filter(t=>t.x>=0&&((+t.lb||0)>0||(+t.ld||0)>0)&&!tokenHidden(t));if(!ts.length)return;
+  ctx.save();ctx.globalCompositeOperation='screen';
+  for(const t of ts){const b=Math.max(0,+t.lb||0),d=Math.max(+t.ld||0,b*2,5),R=d/5*cs,cx=M+t.x*cs+t.size*cs/2,cy=M+t.y*cs+t.size*cs/2,g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0,hexA(t.lc,.5));g.addColorStop(Math.min(.95,b/d),hexA(t.lc,.24));g.addColorStop(1,hexA(t.lc,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill()}
+  ctx.restore()}
 function undo(){if(!UNDO.length)return msg('nothing to undo');REDO.push(snap());restoreSnap(UNDO.pop())}
 function redo(){if(!REDO.length)return;UNDO.push(snap());restoreSnap(REDO.pop())}
 $('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
@@ -883,7 +958,7 @@ function revealFrom(t){const v=Math.floor((t.vision||0)/5);if(v<=0||t.x<0)return
   for(let y=t.y;y<t.y+t.size;y++)for(let x=t.x;x<t.x+t.size;x++)if(inGrid(x,y)&&st.fog[idx(x,y)]){st.fog[idx(x,y)]=0;n++} // always see your own square
   for(let y=oy-R;y<=oy+R;y++)for(let x=ox-R;x<=ox+R;x++){if(!inGrid(x,y)||!st.fog[idx(x,y)])continue;const d=dist35(x-ox,y-oy);
     if(d>R||d>visReach(m,cellLight(x,y),v,dv)||!losClear(ox,oy,x,y))continue;st.fog[idx(x,y)]=0;n++}return n}
-function revealAll(){let n=0;for(const t of st.tokens)if(t.pc&&!t.mk)n+=revealFrom(t);return n}
+function revealAll(){let n=0;for(const t of T())if(t.pc&&!t.mk)n+=revealFrom(t);return n}
 function autoReveal(t){if(st.autoFog&&t.pc&&!t.mk)revealFrom(t)}
 $('#autoFog').onchange=e=>{st.autoFog=e.target.checked;if(st.autoFog){pushUndo();revealAll()}touch()};
 $('#revealNow').onclick=()=>{pushUndo();const n=revealAll();touch();msg(n?n+' cells revealed':'nothing new to reveal (set Vision on PC cards)')};
@@ -944,7 +1019,7 @@ function draw(){
     if(amb!=='bright'||st.rooms.some(r=>r.light&&r.light!=='bright')){ // shade dim / dark areas so everyone can see the lighting
       for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const n=st.roomMap[idx(x,y)],L=n?(rl[n]||amb):amb;if(L==='bright')continue;
         ctx.fillStyle=L==='dark'?'rgba(6,8,28,.52)':'rgba(6,8,28,.26)';ctx.fillRect(M+x*cs,M+y*cs,cs,cs)}}}
-  drawOverlayLight(ctx,PL,cs,V);
+  drawCarriedLights(ctx,PL,cs);
   ctx.strokeStyle=st.bgImg?'rgba(255,255,255,.18)':'rgba(0,0,0,.25)';ctx.lineWidth=1;ctx.beginPath();
   for(let x=0;x<=st.cols;x++){ctx.moveTo(M+x*cs+.5,M);ctx.lineTo(M+x*cs+.5,H)}for(let y=0;y<=st.rows;y++){ctx.moveTo(M,M+y*cs+.5);ctx.lineTo(W,M+y*cs+.5)}ctx.stroke();
   if(!PL&&(st.zones||[]).length){ctx.textAlign='left';ctx.textBaseline='top';
@@ -961,7 +1036,8 @@ function draw(){
     else{const bg=st.palette[st.terrain[idx(l.x,l.y)]]||st.palette[0];ctx.fillStyle=lum(bg.c)>.5?'#111':'#fff'}ctx.fillText(l.t,M+l.x*cs+cs/2,M+l.y*cs+cs/2)}
   if(ui.aoe&&ui.aoe.cells){ctx.fillStyle='rgba(255,120,0,.35)';for(const k of ui.aoe.cells){const[x,y]=k.split(',').map(Number);ctx.fillRect(M+x*cs,M+y*cs,cs,cs)}ctx.fillStyle='#ff7800';ctx.beginPath();ctx.arc(M+ui.aoe.ox*cs,M+ui.aoe.oy*cs,4,0,7);ctx.fill()}
   drawTraps(PL);
-  for(const t of (ui.snap?[]:st.tokens)){if(t.x<0||tokenHidden(t))continue;const s=t.size*cs,cx=M+t.x*cs+s/2,cy=M+t.y*cs+s/2,r=s/2-2;
+  drawGhosts(ctx,PL,cs);
+  for(const t of (ui.snap?[]:T())){if(t.x<0||tokenHidden(t))continue;const s=t.size*cs,cx=M+t.x*cs+s/2,cy=M+t.y*cs+s/2,r=s/2-2;
     if(t.img){const im=getImg(t.img);ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.clip();if(im.complete&&im.naturalWidth)ctx.drawImage(im,cx-r,cy-r,2*r,2*r);else{ctx.fillStyle=t.color;ctx.fillRect(cx-r,cy-r,2*r,2*r)}ctx.restore();ctx.beginPath();ctx.arc(cx,cy,r,0,7)}
     else{ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle=t.color;ctx.fill()}
     ctx.lineWidth=2;ctx.strokeStyle=t.id===st.turnId?'#ffd54a':(t.id===ui.sel?'#5b9bd5':'rgba(255,255,255,.65)');ctx.stroke();
@@ -970,7 +1046,6 @@ function draw(){
     if(!PL&&t.maxHp>0){const w=s-8,pct=Math.max(0,Math.min(1,t.hp/t.maxHp));ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(cx-w/2,cy+r-4,w,4);ctx.fillStyle=pct>.5?'#4caf50':pct>.25?'#ffb300':'#e53935';ctx.fillRect(cx-w/2,cy+r-4,w*pct,4)}
     if(!PL&&t.pc&&t.vision>0&&t.id===ui.sel){const R=Math.floor(t.vision/5)*cs;ctx.strokeStyle='rgba(91,155,213,.5)';ctx.setLineDash([4,4]);ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();ctx.setLineDash([])}}
   if(ui.drag&&ui.drag.start){const t=ui.drag.t,sq=dist35(t.x-ui.drag.start.x,t.y-ui.drag.start.y);if(sq>0){const s=t.size*st.cs,cx=M+t.x*st.cs+s/2,cy=M+t.y*st.cs,txt=(sq*5)+' ft';ctx.font='bold 13px system-ui';const tw=ctx.measureText(txt).width;ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(cx-tw/2-5,cy-24,tw+10,18);ctx.fillStyle='#ffd54a';ctx.fillText(txt,cx,cy-15)}}
-  drawOverlayLayers(ctx,PL,cs);
   const fogC=fogColor();
   for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++)if(st.fog[idx(x,y)]){ctx.fillStyle=PL?fogC:'rgba(25,25,70,.55)';ctx.fillRect(M+x*cs,M+y*cs,cs,cs);if(!PL){ctx.strokeStyle='rgba(120,120,200,.35)';ctx.beginPath();ctx.moveTo(M+x*cs,M+y*cs);ctx.lineTo(M+x*cs+cs,M+y*cs+cs);ctx.stroke()}}
   if(!PL&&st.share){const r=st.share,foc=st.focus===-3,rw=(r.x2-r.x1+1)*cs,rh=(r.y2-r.y1+1)*cs;
@@ -991,7 +1066,7 @@ function normRect(r){return{x1:Math.min(r.x1,r.x2),y1:Math.min(r.y1,r.y2),x2:Mat
 const PW=250;
 function clipText(x,s,w){if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
 function pngRows(){const rows=[],party=sorted().filter(t=>t.pc),
-  en=sorted().filter(t=>!t.pc&&t.x>=0&&!st.fog[idx(t.x,t.y)]&&inView(t));
+  en=sorted().filter(t=>onFl(t)&&!t.pc&&t.x>=0&&!st.fog[idx(t.x,t.y)]&&inView(t));
   if(party.length){rows.push({h:'Party'});party.forEach(t=>rows.push({t,stats:true}))}
   if(en.length){rows.push({h:'In sight'});en.forEach(t=>rows.push({t,stats:false}))}
   let y=12;for(const r of rows)y+=r.h?30:36+((r.t.conds&&r.t.conds.length)?14:0)+((r.t.buffs&&r.t.buffs.length)?14:0);
@@ -1021,7 +1096,8 @@ function drawPngPanel(x2,ox,oy,ph){
       x2.fillText(clipText(x2,t.conds.map(condName).join(', '),PW-28-38),tx,y+2);y+=14}
     if(t.buffs&&t.buffs.length){x2.fillStyle='#7fb8ee';x2.font='11px system-ui';x2.fillText(clipText(x2,t.buffs.map(condName).join(', '),PW-28-38),tx,y+2);y+=14}
   }}
-function makePng(){const m=ui.mode,sel=ui.sel,ao=ui.aoe;ui.mode='player';ui.sel=null;draw();
+function makePng(){return onShownFloor(makePng0)}
+function makePng0(){const m=ui.mode,sel=ui.sel,ao=ui.aoe;ui.mode='player';ui.sel=null;draw();
   const pr=pngRows(),ph=pr.rows.length?pr.h:0,pw=pr.rows.length?PW:0;
   const body=Math.max(cv.height,ph);
   const c2=document.createElement('canvas');c2.width=cv.width+pw;c2.height=body+34;const x2=c2.getContext('2d');
@@ -1046,14 +1122,14 @@ function computeAoe(ox,oy,tx,ty){const shape=aoeShapeV(),L=aoeSizeV()/5,cells=ne
     else{for(let i=1;i<=L;i++){const half=Math.ceil(i/2);for(let j=-half;j<half;j++){if(dx!==0)add(ox+(dx>0?i-1:-i),oy+j);else add(ox+j,oy+(dy>0?i-1:-i))}}}}
   else{let vx=tx-ox,vy=ty-oy;const len=Math.hypot(vx,vy)||1;vx/=len;vy/=len;const steps=Math.ceil(L*20);for(let s=1;s<=steps;s++){const px=ox+vx*(L*s/steps),py=oy+vy*(L*s/steps);add(Math.floor(px-(vx<0?1e-9:-1e-9)),Math.floor(py-(vy<0?1e-9:-1e-9)));add(Math.floor(px),Math.floor(py))}}
   return cells}
-function aoeReport(){if(!ui.aoe)return;const hit=st.tokens.filter(t=>{if(t.x<0)return false;for(let dy=0;dy<t.size;dy++)for(let dx=0;dx<t.size;dx++)if(ui.aoe.cells.has((t.x+dx)+','+(t.y+dy)))return true;return false});
+function aoeReport(){if(!ui.aoe)return;const hit=T().filter(t=>{if(t.x<0)return false;for(let dy=0;dy<t.size;dy++)for(let dx=0;dx<t.size;dx++)if(ui.aoe.cells.has((t.x+dx)+','+(t.y+dy)))return true;return false});
   if(ui.mode==='player'){const vis=hit.filter(t=>t.pc||(t.x>=0&&!st.fog[idx(t.x,t.y)])),named=vis.map(t=>t.name),hidden=hit.length-vis.length,parts=[];if(named.length)parts.push(named.join(', '));if(hidden)parts.push(hidden+' other'+(hidden>1?'s':''));msg(parts.length?'In area: '+parts.join(' + '):'No one in area')}
   else msg(hit.length?'Caught in area: '+hit.map(t=>t.name).join(', '):'No tokens in area')}
 
 // ---------- tools ----------
 function paintCell(x,y,v,layer){if(!inGrid(x,y))return;if(layer==='fog')st.fog[idx(x,y)]=v;else st.terrain[idx(x,y)]=v}
 function flood(x,y,v){if(!inGrid(x,y))return;const from=st.terrain[idx(x,y)];if(from===v)return;const q=[[x,y]];while(q.length){const[a,b]=q.pop();if(!inGrid(a,b)||st.terrain[idx(a,b)]!==from)continue;st.terrain[idx(a,b)]=v;q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
-function hitToken(x,y){for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(t.x<0||tokenHidden(t))continue;if(x>=t.x&&x<t.x+t.size&&y>=t.y&&y<t.y+t.size)return t}return null}
+function hitToken(x,y){for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(t.x<0||!onFl(t)||tokenHidden(t))continue;if(x>=t.x&&x<t.x+t.size&&y>=t.y&&y<t.y+t.size)return t}return null}
 function brushCells(x,y){const b=+($('#brush').value||1),o=Math.floor((b-1)/2),out=[];
   for(let dy=0;dy<b;dy++)for(let dx=0;dx<b;dx++){const nx=x-o+dx,ny=y-o+dy;if(inGrid(nx,ny))out.push([nx,ny])}return out}
 function applyTool(x,y,first){const T=ui.tool;if(ui.mode==='player'&&!['select','measure','aoe'].includes(T))return;
@@ -1063,14 +1139,14 @@ function applyTool(x,y,first){const T=ui.tool;if(ui.mode==='player'&&!['select',
     if(T==='paint')paintCell(cx,cy,ui.pal);
     else if(T==='fog')paintCell(cx,cy,1,'fog');
     else if(T==='unfog')paintCell(cx,cy,0,'fog');
-    else{paintCell(cx,cy,0);paintCell(cx,cy,0,'fog');st.labels=st.labels.filter(l=>l.x!==cx||l.y!==cy);st.tokens=st.tokens.filter(t=>!(t.mk&&cx>=t.x&&cx<t.x+t.size&&cy>=t.y&&cy<t.y+t.size))}}}
+    else{paintCell(cx,cy,0);paintCell(cx,cy,0,'fog');st.labels=st.labels.filter(l=>l.x!==cx||l.y!==cy);st.tokens=st.tokens.filter(t=>!(t.mk&&onFl(t)&&cx>=t.x&&cx<t.x+t.size&&cy>=t.y&&cy<t.y+t.size))}}}
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,{x,y}=cellAt(px,py),V=viewBox();cv.setPointerCapture(e.pointerId);
   if(ui.tool==='aoe'){const ox=Math.max(0,Math.min(st.cols,Math.round((px-M)/st.cs)+V.x0)),oy=Math.max(0,Math.min(st.rows,Math.round((py-M)/st.cs)+V.y0));ui.aoe={ox,oy,cells:computeAoe(ox,oy,ox+1,oy)};draw();return}
   if(!inGrid(x,y))return;
   if(ui.tool==='stamp'&&ui.mode==='gm'){pushUndo();const base=($('#stLetter').value||'X').toUpperCase().slice(0,2),n=st.tokens.filter(t=>t.mk&&t.base===base).length+1,sz=+$('#stSize').value;
-    st.tokens.push({id:Date.now()+Math.random(),mk:true,base,name:base+n,letter:(base.length===1?base+n:base).slice(0,3),color:$('#stColor').value,size:sz,img:null,init:0,ac:0,hp:0,maxHp:0,pc:false,conds:[],x:Math.min(x,st.cols-sz),y:Math.min(y,st.rows-sz)});touch();return}
-  if(ui.placing!=null){pushUndo();const t=st.tokens.find(t=>t.id===ui.placing);if(t){t.x=Math.min(x,st.cols-t.size);t.y=Math.min(y,st.rows-t.size);autoReveal(t);trapCheck(t)}ui.placing=null;msg('placed');touch();return}
+    st.tokens.push({id:Date.now()+Math.random(),mk:true,fl:flId(),base,name:base+n,letter:(base.length===1?base+n:base).slice(0,3),color:$('#stColor').value,size:sz,img:null,init:0,ac:0,hp:0,maxHp:0,pc:false,conds:[],x:Math.min(x,st.cols-sz),y:Math.min(y,st.rows-sz)});touch();return}
+  if(ui.placing!=null){pushUndo();const t=st.tokens.find(t=>t.id===ui.placing);if(t){if(st.floors)t.fl=flId();t.x=Math.min(x,st.cols-t.size);t.y=Math.min(y,st.rows-t.size);autoReveal(t);trapCheck(t)}ui.placing=null;msg('placed');touch();return}
   const T=ui.tool;
   if(T==='select'){const t=hitToken(x,y);if(t&&(ui.mode==='gm'||t.pc)){pushUndo();ui.sel=t.id;ui.drag={t,ox:x-t.x,oy:y-t.y,start:{x:t.x,y:t.y}};renderSide()}else{ui.sel=null;renderSide()}draw();return}
   if(T==='measure'){ui.measure={x1:x,y1:y,x2:x,y2:y};draw();return}
@@ -1127,11 +1203,11 @@ function roomBadge(t){return t.room?'<span class="rb" style="background:'+roomHu
 function target(){return ui.sel!=null?st.tokens.find(t=>t.id===ui.sel):null}
 function inView(t){const V=viewBox();return t.x>=V.x0&&t.x<V.x0+V.c&&t.y>=V.y0&&t.y<V.y0+V.r}
 function playerDescHtml(){let html='';const shared=playerSection(st.notes||'');if(shared.trim())html+=mdToHtml(shared);
-  const inside=new Set(st.tokens.filter(t=>t.pc&&!t.mk&&t.x>=0).map(roomOfToken));
+  const inside=new Set(T().filter(t=>t.pc&&!t.mk&&t.x>=0).map(roomOfToken));
   for(const r of st.rooms){if(!(r.seen||inside.has(r.n)))continue;const s=playerSection(r.notes||'').trim();if(!s)continue;
     html+='<h4>'+esc(roomLabel(r))+(inside.has(r.n)?' <span class="hint">· here</span>':'')+'</h4>'+mdToHtml(s)}return html}
 function playerDescText(){const parts=[];const shared=playerSection(st.notes||'').trim();if(shared)parts.push(shared);
-  const inside=new Set(st.tokens.filter(t=>t.pc&&!t.mk&&t.x>=0).map(roomOfToken));
+  const inside=new Set(T().filter(t=>t.pc&&!t.mk&&t.x>=0).map(roomOfToken));
   for(const r of st.rooms){if(!(r.seen||inside.has(r.n)))continue;const s=playerSection(r.notes||'').trim(),fx=inside.has(r.n)?roomMods(r):[];if(s||fx.length)parts.push('**'+roomLabel(r)+'**'+(s?'\n'+s:'')+(fx.length?'\n*Effects: '+fx.join('; ')+'*':''))}return parts.join('\n\n')}
 function pRow(t,showStats){
   return '<div class="prow">'+chipHtml(t)+'<div style="flex:1;min-width:0"><div class="pname">'+esc(t.name)+'</div>'+
@@ -1147,7 +1223,7 @@ function renderSide(){
     let html='';
     const party=sorted().filter(t=>t.pc);
     if(party.length)html+='<div class="pchead">Party</div>'+party.map(t=>pRow(t,true)).join('');
-    const en=sorted().filter(t=>!t.pc&&t.x>=0&&!st.fog[idx(t.x,t.y)]&&inView(t));
+    const en=sorted().filter(t=>onFl(t)&&!t.pc&&t.x>=0&&!st.fog[idx(t.x,t.y)]&&inView(t));
     if(en.length)html+='<div class="pchead">In sight</div>'+en.map(t=>pRow(t,false)).join('');
     const fx=playerFxHtml();if(fx)html+='<div class="pchead">Effects</div>'+fx;
     L.innerHTML=html||'<span class="hint">Nothing to show yet.</span>';
@@ -1166,7 +1242,7 @@ function renderSide(){
       const hpCls=t.maxHp?(t.hp<=0?'#e53935':t.hp<t.maxHp/2?'#ffb300':'#4caf50'):'#9aa0ac';
       let html='<div class="r1"><button class="caret" title="expand">'+(open?'▾':'▸')+'</button><input class="mini" type="number" value="'+(t.init??'')+'" title="initiative" data-f="init">'+chipHtml(t)+
         '<span class="nm" title="click to select on map">'+esc(t.name)+'</span>'+roomBadge(t)+(t.cr?'<span class="crb">CR '+crText(t.cr)+'</span>':'')+'<span class="kv">AC <b>'+(t.ac||'—')+'</b></span><span class="kv">HP <b style="color:'+hpCls+'">'+t.hp+'</b>/'+t.maxHp+'</span>'+
-        (!open&&t.conds.length?'<span class="kv" style="color:#d9a441">'+t.conds.map(condName).join(', ')+'</span>':'')+(!open&&(t.buffs||[]).length?'<span class="kv" style="color:#7fb8ee">'+t.buffs.map(condName).join(', ')+'</span>':'')+(t.x<0?'<span class="kv" style="color:#8a8f9a">unplaced</span>':'')+'</div>';
+        (!open&&t.conds.length?'<span class="kv" style="color:#d9a441">'+t.conds.map(condName).join(', ')+'</span>':'')+(!open&&(t.buffs||[]).length?'<span class="kv" style="color:#7fb8ee">'+t.buffs.map(condName).join(', ')+'</span>':'')+(t.x<0?'<span class="kv" style="color:#8a8f9a">unplaced</span>':(st.floors&&!onFl(t)?'<span class="kv" style="color:#8a8f9a">on '+esc(st.floors[flIdx(t)].name)+'</span>':''))+'</div>';
       if(open){html+='<div class="r2"><span class="stat">AC</span><input class="mini" type="number" value="'+(t.ac||'')+'" data-f="ac"><span class="stat">HP</span><input class="mini" type="number" value="'+t.hp+'" data-f="hp">/<input class="mini" type="number" value="'+t.maxHp+'" data-f="maxHp"> <input class="mini" type="number" placeholder="±" data-f="amt"><button class="ib" data-a="dmg">Dmg</button><button class="ib" data-a="heal">Heal</button></div>'+
         '<div class="r3"><select data-f="cond"><option value="">+ condition</option>'+CONDS.map(c=>'<option>'+c+'</option>').join('')+'</select><input class="tiny" type="number" placeholder="rds" data-f="cdur" title="duration in rounds (blank = until removed)">'+t.conds.map((c,i)=>condChip(c,i)).join('')+'</div>'+
         '<div class="r3 rb2"><input type="text" data-f="bname" list="buffList" placeholder="+ buff (e.g. Bull\'s Strength +4 Str)" style="flex:1;min-width:110px"><input class="tiny" type="number" placeholder="rds" data-f="bdur" title="duration in rounds (blank = until removed)"><button class="ib" data-a="buff">Add</button>'+(t.buffs||[]).map((c,i)=>'<span class="buff" data-bi="'+i+'" title="click to remove">'+esc(condName(c))+(condLeft(c)!=null?' · '+condLeft(c):'')+'</span>').join('')+'</div>'+
@@ -1178,6 +1254,7 @@ function renderSide(){
         '<div class="r5">'+t.atks.map((a,i)=>'<span class="atk" data-ai="'+i+'" title="copy [roll] code">'+esc(a.n)+' '+sgn(a.b)+' ('+esc(a.d)+')</span><button class="ib" data-ax="'+i+'" title="remove" style="padding:0 4px">×</button>').join('')+
         (t.atks.length?'<button class="ib" data-a="allrolls" title="copy every roll code for this creature">⧉ all</button>':'')+
         '<input type="text" class="atkin" placeholder="add attack: Claw +7 1d6+3" style="flex:1;min-width:110px;font-size:11px;padding:2px 4px"></div>'+
+        '<div class="r6"><span class="stat" title="light this token carries: bright / dim radius in feet, and a colour">Light ft</span><input class="tiny" type="number" min="0" step="5" value="'+(t.lb||0)+'" data-f="lb"><input class="tiny" type="number" min="0" step="5" value="'+(t.ld||0)+'" data-f="ld"><input type="color" value="'+(t.lc||'#ffb347')+'" data-f="lc" style="width:24px;height:20px;padding:0;border:none;background:none">'+(st.floors?'<span style="flex:1"></span><span class="stat">Floor</span><button class="ib" data-a="fdn" title="move this token down one floor">▼</button><button class="ib" data-a="fup" title="move this token up one floor">▲</button>':'')+'</div>'+
         '<div class="r6"><input type="color" value="'+t.color+'" data-f="color" style="width:24px;height:20px;padding:0;border:none;background:none"><select data-f="size">'+[1,2,3,4].map((v,i)=>'<option value="'+v+'"'+(t.size===v?' selected':'')+'>'+'MLHG'[i]+'</option>').join('')+'</select>'+
         '<select data-f="room" title="room"><option value="0">no room</option>'+st.rooms.map(r=>'<option value="'+r.n+'"'+(t.room===r.n?' selected':'')+'>'+r.n+' · '+esc(roomLabel(r))+'</option>').join('')+'</select>'+
         '<label class="ck"><input type="checkbox" data-f="pc"'+(t.pc?' checked':'')+'> PC</label><span style="flex:1"></span><button class="ib" data-a="img" title="set token image">🖼</button><button class="ib" data-a="lib" title="save to bestiary">📚</button><button class="ib" data-a="place" title="click map to place">📍</button><button class="ib" data-a="del" title="remove">✕</button></div>'}
@@ -1201,6 +1278,7 @@ function renderSide(){
       const ai=d.querySelector('.atkin');if(ai)ai.onkeydown=e=>{if(e.key==='Enter'){const a=parseAtk(e.target.value);if(!a)return msg('format: Name +bonus dice  (e.g. Claw +7 1d6+3)');pushUndo();t.atks.push(a);touch()}};
       const q=s=>d.querySelector(s);
       if(q('[data-a=del]'))q('[data-a=del]').onclick=()=>{pushUndo();st.tokens=st.tokens.filter(k=>k!==t);if(st.turnId===t.id)st.turnId=null;if(ui.sel===t.id)ui.sel=null;touch()};
+      if(q('[data-a=fup]'))q('[data-a=fup]').onclick=()=>moveTokFloor(t,1);if(q('[data-a=fdn]'))q('[data-a=fdn]').onclick=()=>moveTokFloor(t,-1);
       if(q('[data-a=place]'))q('[data-a=place]').onclick=()=>{ui.placing=t.id;msg('click the map to place '+t.name)};
       if(q('[data-a=img]'))q('[data-a=img]').onclick=()=>{ui.imgTarget=t.id;$('#imgfile').click()};
       if(q('[data-a=lib]'))q('[data-a=lib]').onclick=()=>{besAdd({name:t.name.replace(/\s+\d+$/,''),letter:t.letter,color:t.color,size:t.size,img:t.img||null,ac:t.ac||0,maxHp:t.maxHp||0,pc:!!t.pc,cr:t.cr||0,initMod:t.initMod||0,vision:t.vision||0,vmode:t.vmode||'normal',dv:t.dv==null?60:t.dv,saves:Object.assign({},t.saves),atks:JSON.parse(JSON.stringify(t.atks))})};
@@ -1349,10 +1427,11 @@ $('#dInit').onclick=()=>{saveSettings();const s=sorted();if(!s.length)return msg
 // opaque) plus a short list of the tokens and party rows the player view already shows. Hidden cells, hidden tokens,
 // notes and every cell outside the shared area are never uploaded.
 function areaLabel(){const f=st.focus;if(!f)return'';
-  if(f===-1){const pc=st.tokens.find(t=>t.pc&&!t.mk&&t.x>=0&&st.roomMap[idx(t.x,t.y)]),r=pc&&roomByN(st.roomMap[idx(pc.x,pc.y)]);return r?roomLabel(r):''}
+  if(f===-1){const pc=T().find(t=>t.pc&&!t.mk&&t.x>=0&&st.roomMap[idx(t.x,t.y)]),r=pc&&roomByN(st.roomMap[idx(pc.x,pc.y)]);return r?roomLabel(r):''}
   if(f===-3)return st.share?colName(st.share.x1)+(st.share.y1+1)+'–'+colName(st.share.x2)+(st.share.y2+1):'';
   const z=focusZone();return z?zoneLabel(z):''}
-function renderBase(maxPx){
+function renderBase(maxPx){return onShownFloor(()=>renderBase0(maxPx))}
+function renderBase0(maxPx){
   const keep={mode:ui.mode,sel:ui.sel,aoe:ui.aoe,measure:ui.measure,rect:ui.rect,drag:ui.drag,cs:st.cs};
   ui.mode='player';ui.sel=null;ui.aoe=null;ui.measure=null;ui.rect=null;ui.drag=null;ui.snap=true;
   try{
@@ -1368,17 +1447,18 @@ function smallImg(src){if(!src)return null;if(tokImgCache.has(src))return tokImg
   const c=document.createElement('canvas'),n=72;c.width=c.height=n;const s=Math.min(im.naturalWidth,im.naturalHeight);
   c.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,n,n);
   const d=c.toDataURL('image/webp',.8);tokImgCache.set(src,d);return d}
-function snapshotData(V,cs){
+function snapshotData(V,cs){return onShownFloor(()=>snapshotData0(V,cs))}
+function snapshotData0(V,cs){
   const vis=t=>t.x>=0&&!st.fog[idx(t.x,t.y)];
   const inV=t=>t.x+t.size>V.x0&&t.x<V.x0+V.c&&t.y+t.size>V.y0&&t.y<V.y0+V.r;
   const dead=t=>hasCond(t,'dead')||hasCond(t,'dying')||hasCond(t,'unconscious');
   const cl=c=>condName(c)+(condLeft(c)!=null?' · '+condLeft(c):'');
   const letter=t=>t.letter||(t.name||'?')[0].toUpperCase();
-  const tokens=st.tokens.filter(t=>vis(t)&&inV(t)).map(t=>({id:t.id,name:t.mk?'':t.name,letter:letter(t),color:t.color||'#7f8c8d',size:t.size||1,x:t.x-V.x0,y:t.y-V.y0,pc:!!t.pc,mk:!!t.mk,dead:dead(t),img:smallImg(t.img)}));
+  const tokens=st.tokens.filter(t=>onFl(t)&&vis(t)&&inV(t)).map(t=>({id:t.id,name:t.mk?'':t.name,letter:letter(t),color:t.color||'#7f8c8d',size:t.size||1,x:t.x-V.x0,y:t.y-V.y0,pc:!!t.pc,mk:!!t.mk,dead:dead(t),img:smallImg(t.img)}));
   const card=(t,stats)=>Object.assign({id:t.id,name:t.name,letter:letter(t),color:t.color||'#7f8c8d',img:smallImg(t.img),conds:(t.conds||[]).map(cl),buffs:(t.buffs||[]).map(cl)},stats?{ac:t.ac||0,hp:t.hp,maxHp:t.maxHp,init:t.init??0}:{});
   const party=sorted().filter(t=>t.pc).map(t=>card(t,true));
-  const sight=sorted().filter(t=>!t.pc&&vis(t)&&inV(t)).map(t=>card(t,false));
-  const fx=[],inside=new Set(st.tokens.filter(t=>t.pc&&!t.mk&&t.x>=0).map(roomOfToken));
+  const sight=sorted().filter(t=>onFl(t)&&!t.pc&&vis(t)&&inV(t)).map(t=>card(t,false));
+  const fx=[],inside=new Set(T().filter(t=>t.pc&&!t.mk&&t.x>=0).map(roomOfToken));
   for(const r of st.rooms){if(!inside.has(r.n))continue;const m=roomMods(r);if(m.length)fx.push({title:roomLabel(r),items:m})}
   const tr=(st.traps||[]).filter(z=>z.state!=='hidden'&&!st.fog[idx(z.x1,z.y1)]);
   if(tr.length)fx.push({title:'Known traps',items:tr.map(z=>z.name+' · '+z.state)});
@@ -1508,7 +1588,7 @@ $('#iTerrain').onclick=()=>{const cols=+$('#icols').value,rows=+$('#irows').valu
     if(best>=0&&(bd<TH||pal.length>=14)){const p=pal[best];p[3]++;p[0]+=(r-p[0])/p[3];p[1]+=(g-p[1])/p[3];p[2]+=(b-p[2])/p[3];terr[gy*cols+gx]=best}else{pal.push([r,g,b,1]);terr[gy*cols+gx]=pal.length-1}}
   const hex=v=>('0'+Math.round(v).toString(16)).slice(-2);pushUndo();resetGrid(cols,rows);st.terrain=terr;st.bgImg=null;st.palette=pal.map((p,i)=>({c:'#'+hex(p[0])+hex(p[1])+hex(p[2]),n:'terrain '+(i+1)}));ui.pal=0;
   $('#imodal').style.display='none';renderPal();renderZoneOpts();updateBgBtn();touch();msg(st.palette.length+' terrain colors detected — rename them and tick "blocks sight" on walls')};
-$('#iBg').onclick=()=>{const cols=+$('#icols').value,rows=+$('#irows').value;if(!(cols>1&&rows>1)||!imp.im)return;const w=imp.ex-imp.sx,h=imp.ey-imp.sy,sc=Math.min(1,2000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+$('#iBg').onclick=()=>{if(flq.on)return flApply();const cols=+$('#icols').value,rows=+$('#irows').value;if(!(cols>1&&rows>1)||!imp.im)return;const w=imp.ex-imp.sx,h=imp.ey-imp.sy,sc=Math.min(1,2000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
   c.getContext('2d').drawImage(imp.im,imp.sx,imp.sy,w,h,0,0,c.width,c.height);pushUndo();resetGrid(cols,rows);st.terrain=Array(cols*rows).fill(0);st.bgImg=c.toDataURL('image/jpeg',.8);
   let bi=st.palette.findIndex(p=>p.los&&p.op===1);
   if(bi<1){st.palette.push({c:'#11141a',n:'wall (solid)',los:true,op:1});bi=st.palette.length-1}
@@ -1586,51 +1666,6 @@ async function importParty(files){
 $('#partyBtn').onclick=()=>$('#partyFile').click();
 $('#partyFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importParty(fs)};
 
-// ---------- lights and layers overlay: map-overlay files from the map drawing tool ----------
-const GCT_MAJOR=1,c01=v=>Math.max(0,Math.min(1,+v||0)),hex6=(v,d)=>{v=String(v||'');if(/^#[0-9a-f]{3}$/i.test(v))v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];return/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():d},
-  hexA=(h,a)=>'rgba('+parseInt(h.slice(1,3),16)+','+parseInt(h.slice(3,5),16)+','+parseInt(h.slice(5,7),16)+','+a+')',num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
-function ovClean(d){const times=(Array.isArray(d.times)?d.times:[]).filter(t=>t&&t.id!=null).map(t=>({id:String(t.id),name:String(t.name||t.id),tint:hex6(t.tint,'#000000'),alpha:c01(t.alpha),lights:t.lights==null?1:c01(t.lights)}));
-  const lights=(Array.isArray(d.lights)?d.lights:[]).filter(l=>l&&(l.on||(Number.isFinite(+l.x)&&Number.isFinite(+l.y)))).map(l=>{const b=Math.max(0,num(l.bright,2));let m=num(l.dim,b*2);if(m<=b)m=b>0?b*2:1;
-    return{x:num(l.x,null),y:num(l.y,null),on:l.on?String(l.on):'',bright:b,dim:m,color:hex6(l.color,'#ffb347'),at:Array.isArray(l.at)?l.at.map(String):[]}});
-  const layers=(Array.isArray(d.layers)?d.layers:[]).filter(l=>l&&l.id!=null&&Array.isArray(l.shape)&&l.shape.length>=3).map(l=>({id:String(l.id),type:String(l.type||'layer'),name:String(l.name||l.id),
-    shape:l.shape.map(p=>[num(p&&p[0],0),num(p&&p[1],0)]),shown:l.shown!==false,reveal:l.reveal==='pc-inside'?'pc-inside':'',color:hex6(l.color,l.type==='roof'?'#5a4636':'#8899aa'),alpha:l.alpha==null?null:c01(l.alpha)}));
-  return{times,lights,layers}}
-function ovImport(txt){let d;try{d=JSON.parse(txt)}catch(e){return msg('not a valid overlay file')}
-  if(!d||d.kind!=='map-overlay')return msg('this is not a map-overlay file');
-  if(!(+d.gct>=1)||+d.gct>GCT_MAJOR)return msg('this overlay needs a newer tracker (contract v'+d.gct+')');
-  if(d.map&&st.pubId&&d.map!==st.pubId&&!confirm('This overlay was made for a different map. Load it anyway?'))return;
-  const data=ovClean(d);pushUndo();
-  st.overlay={data,time:(data.times.find(t=>t.id==='day')||data.times[0]||{}).id||null,show:{}};
-  renderOverlayUI();touch();msg('overlay loaded: '+data.times.length+' times, '+data.lights.length+' lights, '+data.layers.length+' layers')}
-function ovLayerOn(l){const s=st.overlay.show||{};return l.id in s?!!s[l.id]:l.shown!==false}
-function inPoly(px,py,s){let c=false;for(let i=0,j=s.length-1;i<s.length;j=i++){const a=s[i],b=s[j];if((a[1]>py)!==(b[1]>py)&&px<(b[0]-a[0])*(py-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
-const ovOff=document.createElement('canvas');
-function drawOverlayLight(ctx,PL,cs,V){const o=st.overlay;if(!o)return;const tm=o.data.times.find(t=>t.id===o.time)||null,amt=tm?tm.lights:1;
-  const act=amt>0?o.data.lights.filter(l=>!l.at.length||(tm&&l.at.includes(tm.id))):[];
-  const pos=l=>{if(l.on){const t=st.tokens.find(k=>k.name===l.on&&k.x>=0&&!tokenHidden(k));if(t)return[M+t.x*cs+t.size*cs/2,M+t.y*cs+t.size*cs/2]}return l.x==null?null:[M+l.x*cs+cs/2,M+l.y*cs+cs/2]};
-  if(tm&&tm.alpha>0){ovOff.width=ctx.canvas.width;ovOff.height=ctx.canvas.height;const oc=ovOff.getContext('2d');oc.setTransform(1,0,0,1,-V.x0*cs,-V.y0*cs);
-    oc.globalAlpha=tm.alpha;oc.fillStyle=tm.tint;oc.fillRect(M,M,st.cols*cs,st.rows*cs);oc.globalAlpha=1;oc.globalCompositeOperation='destination-out';
-    for(const l of act){const p=pos(l);if(!p)continue;const R=l.dim*cs,g=oc.createRadialGradient(p[0],p[1],0,p[0],p[1],R),k=l.bright/l.dim;
-      g.addColorStop(0,'rgba(0,0,0,'+amt+')');g.addColorStop(k,'rgba(0,0,0,'+amt+')');g.addColorStop(1,'rgba(0,0,0,0)');oc.fillStyle=g;oc.beginPath();oc.arc(p[0],p[1],R,0,7);oc.fill()}
-    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(ovOff,0,0);ctx.restore()}
-  if(act.length){ctx.save();ctx.globalCompositeOperation='screen';
-    for(const l of act){const p=pos(l);if(!p)continue;const R=l.dim*cs,g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],R);
-      g.addColorStop(0,hexA(l.color,.38*amt));g.addColorStop(l.bright/l.dim,hexA(l.color,.16*amt));g.addColorStop(1,hexA(l.color,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],R,0,7);ctx.fill()}
-    ctx.restore()}}
-function drawOverlayLayers(ctx,PL,cs){const o=st.overlay;if(!o)return;
-  for(const l of o.data.layers){if(!ovLayerOn(l))continue;
-    if(l.reveal==='pc-inside'&&st.tokens.some(t=>t.pc&&!t.mk&&t.x>=0&&inPoly(t.x+.5,t.y+.5,l.shape)))continue;
-    const roof=l.type==='roof';ctx.save();ctx.globalAlpha=PL?(l.alpha!=null?l.alpha:(roof?1:.35)):(roof?.4:(l.alpha!=null?l.alpha:.35));ctx.fillStyle=l.color;
-    ctx.beginPath();l.shape.forEach((p,i)=>i?ctx.lineTo(M+p[0]*cs,M+p[1]*cs):ctx.moveTo(M+p[0]*cs,M+p[1]*cs));ctx.closePath();ctx.fill();ctx.restore()}}
-function renderOverlayUI(){const o=st.overlay,sel=$('#ovTime'),L=$('#ovLayers');$('#ovClear').style.display=o?'':'none';
-  if(!o){sel.style.display='none';L.innerHTML='';return}
-  const ts=o.data.times;sel.style.display=ts.length?'':'none';sel.innerHTML=ts.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');sel.value=o.time||'';
-  L.innerHTML=o.data.layers.map(l=>'<label class="ck"><input type="checkbox" data-l="'+esc(l.id)+'"'+(ovLayerOn(l)?' checked':'')+'> '+esc(l.name)+'</label>').join('')}
-$('#ovLoad').onclick=()=>$('#ovFile').click();
-$('#ovFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)f.text().then(ovImport)};
-$('#ovTime').onchange=e=>{if(!st.overlay)return;pushUndo();st.overlay.time=e.target.value;touch()};
-$('#ovLayers').onchange=e=>{const c=e.target.closest('input[data-l]');if(!c||!st.overlay)return;pushUndo();(st.overlay.show=st.overlay.show||{})[c.dataset.l]=c.checked;touch()};
-$('#ovClear').onclick=()=>{pushUndo();st.overlay=null;renderOverlayUI();touch();msg('overlay removed')};
 // ---------- encounter document (overview + rooms, nested under areas) ----------
 let nSel=0; // 0 = overview, otherwise room number
 const NTPL=[
@@ -1888,7 +1923,7 @@ function pkForCreature(t,from){
   pkShow(its,from);
 }
 function curRoom(){
-  const pc=st.tokens.find(t=>t.pc&&!t.mk&&t.x>=0&&st.roomMap[idx(t.x,t.y)]);
+  const pc=T().find(t=>t.pc&&!t.mk&&t.x>=0&&st.roomMap[idx(t.x,t.y)]);
   return pc?roomByN(st.roomMap[idx(pc.x,pc.y)]):null;
 }
 function initText(){return sorted().map(t=>(t.id===st.turnId?'[b]':'')+(t.init??0)+' — '+t.name+(t.id===st.turnId?'[/b]':'')).join('\n')}
@@ -1955,7 +1990,7 @@ $('#pmodal').onclick=e=>{if(e.target.id==='pmodal')$('#cClose').click()};
 
 // ---------- top bar ----------
 $('#title').onchange=e=>{st.title=e.target.value;touch()};$('#zoom').oninput=e=>{st.cs=+e.target.value;draw()};
-$('#resize').onclick=()=>{const c=+$('#gc').value,r=+$('#gr').value;if(!(c>1&&r>1))return;pushUndo();const nt=Array(c*r).fill(0),nf=Array(c*r).fill(0),nr=Array(c*r).fill(0);
+$('#resize').onclick=()=>{const c=+$('#gc').value,r=+$('#gr').value;if(!(c>1&&r>1))return;if(st.floors&&(c!==st.cols||r!==st.rows)){$('#gc').value=st.cols;$('#gr').value=st.rows;return msg('floors share one grid size — remove the other floors before resizing')}pushUndo();const nt=Array(c*r).fill(0),nf=Array(c*r).fill(0),nr=Array(c*r).fill(0);
   for(let y=0;y<Math.min(r,st.rows);y++)for(let x=0;x<Math.min(c,st.cols);x++){nt[y*c+x]=st.terrain[idx(x,y)];nf[y*c+x]=st.fog[idx(x,y)];nr[y*c+x]=st.roomMap[idx(x,y)]}
   st.cols=c;st.rows=r;st.terrain=nt;st.fog=nf;st.roomMap=nr;st.tokens.forEach(t=>{if(t.x+t.size>c||t.y+t.size>r){t.x=-1;t.y=-1}});st.labels=st.labels.filter(l=>l.x<c&&l.y<r);st.traps=(st.traps||[]).filter(z=>z.x2<c&&z.y2<r);
   st.zones=(st.zones||[]).filter(z=>z.x1<c&&z.y1<r).map(z=>({n:z.n,name:z.name,x1:z.x1,y1:z.y1,x2:Math.min(z.x2,c-1),y2:Math.min(z.y2,r-1)}));
@@ -1982,7 +2017,7 @@ function loadState(s){st=Object.assign(freshState(),s);if(st.autoFog===undefined
   if(!st.roomMap||st.roomMap.length!==st.cols*st.rows)st.roomMap=Array(st.cols*st.rows).fill(0);
   st.tokens.forEach(t=>{t.ac=t.ac||0;t.img=t.img||null;t.initMod=t.initMod||0;t.vision=t.vision||0;t.vmode=t.vmode||'normal';if(t.dv==null)t.dv=60;t.cr=crParse(t.cr);t.saves=t.saves||{};t.atks=t.atks||[];t.conds=t.conds||[];t.buffs=t.buffs||[]});
   $('#title').value=st.title;$('#gc').value=st.cols;$('#gr').value=st.rows;$('#zoom').value=st.cs;$('#autoFog').checked=!!st.autoFog;$('#ambLight').value=st.ambient;$('#fogL').value=st.fogL;ui.pal=Math.min(ui.pal,st.palette.length-1);ui.sel=null;ui.aoe=null;ui.open.clear();
-  $('#palColor').value=st.palette[ui.pal].c;$('#palName').value=st.palette[ui.pal].n;$('#palLos').checked=!!st.palette[ui.pal].los;renderPal();renderRoomOpts();renderZoneOpts();updateBgBtn();updateCampTag();renderOverlayUI();touch()}
+  $('#palColor').value=st.palette[ui.pal].c;$('#palName').value=st.palette[ui.pal].n;$('#palLos').checked=!!st.palette[ui.pal].los;renderPal();renderRoomOpts();renderZoneOpts();updateBgBtn();updateCampTag();if(st.floors&&!st.floors.length)st.floors=null;if(!st.floors){st.fl=0;st.pf=null}else if(!st.floors[st.fl])st.fl=0;touch()}
 
 /* ================= WORLD: hex sandbox map (campaign level) ================= */
 const TERR=[{n:'Ocean',c:'#2a5a86',g:''},{n:'Lake / shallows',c:'#4a8bb5',g:''},{n:'Plains',c:'#a9c46c',g:''},{n:'Farmland',c:'#cdd28a',g:'🌾'},{n:'Forest',c:'#4d8a4a',g:'🌲'},{n:'Jungle',c:'#2f7a4f',g:'🌴'},{n:'Hills',c:'#9a9a5a',g:'⛰'},{n:'Mountains',c:'#7d7a78',g:'🏔'},{n:'Desert',c:'#dcc58a',g:''},{n:'Swamp',c:'#5f7a55',g:'🌿'},{n:'Tundra / snow',c:'#dfe8ee',g:'❄'},{n:'Badlands',c:'#a9684a',g:''}];
@@ -2206,7 +2241,7 @@ $('#wIdx').addEventListener('input',e=>{if(e.target.id==='wSearch'){W.q=e.target
 $('#wIdx').addEventListener('click',e=>{const d=e.target.closest('.widx');if(d)wGoto(d.dataset.k)});
 
 /* ---- links to battle maps ---- */
-function isPristine(){return!st.tokens.length&&!(st.labels||[]).length&&!(st.rooms||[]).length&&!(st.zones||[]).length&&!(st.traps||[]).length&&!st.bgImg&&!st.terrain.some(v=>v)&&!(st.log||[]).length}
+function isPristine(){return!st.floors&&!st.tokens.length&&!(st.labels||[]).length&&!(st.rooms||[]).length&&!(st.zones||[]).length&&!(st.traps||[]).length&&!st.bgImg&&!st.terrain.some(v=>v)&&!(st.log||[]).length}
 // saves whatever battle map is open so nothing is lost when the tool switches maps; false = user cancelled
 function autosaveCurrent(){
   if(st.fileId&&files[st.fileId]&&st.campaign){const f=files[st.fileId];f.data=JSON.parse(JSON.stringify(st));f.name=st.title||f.name;f.updated=Date.now();saveFilesIdb();return true}
