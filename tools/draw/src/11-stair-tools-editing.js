@@ -445,16 +445,44 @@ function drawOverlay() {
     octx.setLineDash([6, 4]);
     octx.stroke();
     octx.setLineDash([]);
+    // rotation handle: a knob above the object, dragged round to turn it
+    const [kx, ky] = rotKnob(o),
+      ua = o.r - Math.PI / 2;
+    octx.strokeStyle = '#000';
+    octx.lineWidth = 4;
     octx.beginPath();
-    octx.moveTo(sx, sy);
-    octx.lineTo(sx + Math.cos(o.r) * r, sy + Math.sin(o.r) * r);
+    octx.moveTo(sx + Math.cos(ua) * r, sy + Math.sin(ua) * r);
+    octx.lineTo(kx, ky);
     octx.stroke();
+    octx.strokeStyle = '#f1d79c';
+    octx.lineWidth = 2;
+    octx.stroke();
+    octx.fillStyle = '#1b1a17';
+    octx.beginPath();
+    octx.arc(kx, ky, 12, 0, 7);
+    octx.fill();
+    octx.strokeStyle = '#f1d79c';
+    octx.lineWidth = 2;
+    octx.stroke();
+    octx.beginPath();
+    octx.arc(kx, ky, 6, -2.4, 1.2);
+    octx.stroke();
+    octx.beginPath();
+    octx.moveTo(kx + Math.cos(1.2) * 6 + 3, ky + Math.sin(1.2) * 6 - 2);
+    octx.lineTo(kx + Math.cos(1.2) * 6, ky + Math.sin(1.2) * 6);
+    octx.lineTo(kx + Math.cos(1.2) * 6 - 3.5, ky + Math.sin(1.2) * 6 - 1);
+    octx.stroke();
+    if (drag && drag.mode === 'rotate') {
+      const deg = Math.round(((((o.r * 180) / Math.PI) % 360) + 360) % 360);
+      label(`${deg}°`, kx, ky - 24);
+    }
   }
   if (tool === 'door' && hover) {
-    const e = nearestEdge(hover[0], hover[1]);
+    const e = doorSpot(hover[0], hover[1]);
     if (e) {
-      const [x1, y1] = toScr(e.x, e.y),
-        [x2, y2] = e.o === 'h' ? toScr(e.x + 1, e.y) : toScr(e.x, e.y + 1);
+      const [dcx, dcy, da] = doorCenter(e),
+        [x1, y1] = toScr(dcx - Math.cos(da) * 0.5, dcy - Math.sin(da) * 0.5),
+        [x2, y2] = toScr(dcx + Math.cos(da) * 0.5, dcy + Math.sin(da) * 0.5);
       octx.strokeStyle = 'rgba(0,0,0,.7)';
       octx.lineWidth = 8;
       octx.beginPath();
@@ -773,6 +801,43 @@ function snapPt(cx, cy, md, from) {
     y = from[1] + dy;
   }
   return [clamp(x, 0, map.cols), clamp(y, 0, map.rows)];
+}
+function rotKnob(o) {
+  // screen position of the rotation knob for a selected object
+  const st = STAMPS[o.t],
+    [sx, sy] = toScr(o.x, o.y),
+    rr = Math.max(st.w, st.h) * o.s * 0.55 * zoom + 30,
+    a = o.r - Math.PI / 2;
+  return [sx + Math.cos(a) * rr, sy + Math.sin(a) * rr];
+}
+function doorSpot(cx, cy) {
+  // where a door would go: the nearest angled wall within reach, else the nearest grid edge
+  let best = null;
+  for (const w of map.struct.walls) {
+    const dx = w.x2 - w.x1,
+      dy = w.y2 - w.y1,
+      L = Math.hypot(dx, dy);
+    if (L < 0.3 || Math.abs(dx) < 1e-6 || Math.abs(dy) < 1e-6) continue; // straight walls use grid edges
+    const t = clamp(((cx - w.x1) * dx + (cy - w.y1) * dy) / (L * L), 0, 1),
+      px = w.x1 + dx * t,
+      py = w.y1 + dy * t,
+      dist = Math.hypot(cx - px, cy - py);
+    if (dist < 0.6 && (!best || dist < best.dist)) {
+      const s = clamp(Math.round((t * L) / 0.25) * 0.25, Math.min(0.45, L / 2), Math.max(L - 0.45, L / 2)); // snap along the wall, keep it on the wall
+      best = {
+        dist,
+        x: +(w.x1 + (dx * s) / L).toFixed(3),
+        y: +(w.y1 + (dy * s) / L).toFixed(3),
+        o: 'a',
+        a: +Math.atan2(dy, dx).toFixed(4)
+      };
+    }
+  }
+  if (best) {
+    delete best.dist;
+    return best;
+  }
+  return nearestEdge(cx, cy);
 }
 function nearestEdge(cx, cy) {
   const fx = cx - Math.floor(cx),

@@ -2,12 +2,7 @@
 // Light occlusion: wall segments (minus openings that let light through) block light; visibility polygon per light.
 const LIGHT_PASSES = { opening: 1, portcullis: 1, window: 1, shoji: 1 };
 function lightBlockers(m) {
-  const gaps = m.struct.doors
-    .filter(d => LIGHT_PASSES[d.type])
-    .map(d => {
-      const [cx, cy] = doorCenter(d);
-      return d.o === 'h' ? { h: 1, c: cy, a: cx - 0.45, b: cx + 0.45 } : { h: 0, c: cx, a: cy - 0.45, b: cy + 0.45 };
-    });
+  const gaps = m.struct.doors.filter(d => LIGHT_PASSES[d.type]).map(d => doorCenter(d));
   const out = [];
   const extra = [];
   for (const st2 of m.struct.stairs || [])
@@ -15,25 +10,26 @@ function lightBlockers(m) {
       for (const w of stairParts(st2).walls) extra.push({ x1: w[0], y1: w[1], x2: w[2], y2: w[3] });
   for (const w of [...m.struct.walls.filter(w => w.mat !== 'balustrade'), ...extra]) {
     let pieces = [[w.x1, w.y1, w.x2, w.y2]];
-    for (const g of gaps) {
+    for (const [gx, gy, ga] of gaps) {
+      // cut 0.9 squares out of any wall piece the opening lies on
       const np = [];
       for (const p of pieces) {
-        const horiz = g.h && Math.abs(p[1] - p[3]) < 1e-6 && Math.abs(p[1] - g.c) < 0.05,
-          vert = !g.h && Math.abs(p[0] - p[2]) < 1e-6 && Math.abs(p[0] - g.c) < 0.05;
-        if (!horiz && !vert) {
+        const dx = p[2] - p[0],
+          dy = p[3] - p[1],
+          L = Math.hypot(dx, dy);
+        if (L < 1e-6) continue;
+        const ux = dx / L,
+          uy = dy / L,
+          along = (gx - p[0]) * ux + (gy - p[1]) * uy,
+          off = Math.abs((gx - p[0]) * -uy + (gy - p[1]) * ux),
+          parallel = Math.abs(Math.sin(ga - Math.atan2(dy, dx))) < 0.05;
+        if (!parallel || off > 0.08 || along + 0.45 <= 0 || along - 0.45 >= L) {
           np.push(p);
           continue;
         }
-        const k = horiz ? 0 : 1,
-          a0 = Math.min(p[k], p[k + 2]),
-          a1 = Math.max(p[k], p[k + 2]);
-        if (g.b <= a0 || g.a >= a1) {
-          np.push(p);
-          continue;
-        }
-        const mk = (s0, e0) => (horiz ? [s0, p[1], e0, p[1]] : [p[0], s0, p[0], e0]);
-        if (g.a > a0) np.push(mk(a0, g.a));
-        if (g.b < a1) np.push(mk(g.b, a1));
+        const at = t => [p[0] + ux * t, p[1] + uy * t];
+        if (along - 0.45 > 0) np.push([p[0], p[1], ...at(along - 0.45)]);
+        if (along + 0.45 < L) np.push([...at(along + 0.45), p[2], p[3]]);
       }
       pieces = np;
     }

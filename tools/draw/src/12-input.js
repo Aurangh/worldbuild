@@ -383,12 +383,16 @@ view.addEventListener('pointerdown', e => {
       break;
     }
     case 'door': {
-      const ed = nearestEdge(cx, cy);
+      const ed = doorSpot(cx, cy);
       if (!ed) break;
       pushUndo();
       const st = map.struct,
-        nd = { ...ed, type: $('doorType').value };
-      const i = st.doors.findIndex(d => d.x === ed.x && d.y === ed.y && d.o === ed.o);
+        nd = { ...ed, type: $('doorType').value },
+        [ex, ey] = doorCenter(ed);
+      const i = st.doors.findIndex(d => {
+        const [x, y] = doorCenter(d);
+        return Math.hypot(x - ex, y - ey) < 0.3;
+      });
       if (i >= 0) st.doors[i] = nd;
       else st.doors.push(nd);
       structChanged();
@@ -446,6 +450,16 @@ view.addEventListener('pointerdown', e => {
       break;
     }
     case 'select': {
+      if (selObj !== null && map.struct.objects[selObj]) {
+        // grab the rotation knob first
+        const [kx, ky] = rotKnob(map.struct.objects[selObj]),
+          [px, py] = toScr(cx, cy);
+        if (Math.hypot(px - kx, py - ky) <= (e.pointerType === 'mouse' ? 14 : 22)) {
+          drag = { mode: 'rotate', pushed: false };
+          drawOverlay();
+          break;
+        }
+      }
       const h = hitMovable(cx, cy);
       selObj = null;
       selStair = h && h.kind === 'stairs' ? h.i : null;
@@ -629,6 +643,22 @@ view.addEventListener('pointermove', e => {
         structChanged();
       }
     }
+    if (drag.mode === 'rotate' && selObj !== null && map.struct.objects[selObj]) {
+      const o = map.struct.objects[selObj],
+        step = e.shiftKey ? 0 : Math.PI / 12; // 15° steps; hold Shift to turn freely
+      let a = Math.atan2(cy - o.y, cx - o.x) + Math.PI / 2;
+      if (step) a = Math.round(a / step) * step;
+      a = +(((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(3);
+      if (a !== o.r) {
+        if (!drag.pushed) {
+          pushUndo();
+          drag.pushed = true;
+        }
+        o.r = a;
+        structChanged();
+      }
+      drawOverlay();
+    }
     if (drag.mode === 'move' && selObj !== null) {
       if (!drag.pushed) {
         pushUndo();
@@ -654,6 +684,11 @@ view.addEventListener('pointermove', e => {
 });
 function endDrag() {
   if (!drag) return;
+  if (drag.mode === 'rotate') {
+    drag = null;
+    drawOverlay();
+    return;
+  }
   if (drag.mode === 'cstair') {
     drag = null;
     const s2 = cstairDraft && cstairDraft.s;

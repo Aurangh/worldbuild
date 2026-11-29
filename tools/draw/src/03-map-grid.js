@@ -82,7 +82,6 @@ function gridInit(m) {
   }
   return m;
 }
-const cellWord = (m, n) => (isHex(m) ? (n === 1 ? 'hex' : 'hexes') : n === 1 ? 'square' : 'squares');
 const exportSize = (m, P) => [Math.round(m.exW * P), Math.round(m.exH * P)];
 
 function blankMap(name, cols, rows, ft, base, g = {}) {

@@ -54,17 +54,15 @@ function thumbnail() {
   return c.toDataURL('image/jpeg', 0.75);
 }
 const extraLayers = m =>
-  (m.layers || [])
-    .slice(1)
-    .map(l => ({
-      id: l.id,
-      name: l.name,
-      visible: l.visible,
-      opacity: l.opacity,
-      dm: l.dm,
-      labels: l.labels,
-      struct: l.struct
-    }));
+  (m.layers || []).slice(1).map(l => ({
+    id: l.id,
+    name: l.name,
+    visible: l.visible,
+    opacity: l.opacity,
+    dm: l.dm,
+    labels: l.labels,
+    struct: l.struct
+  }));
 function toRecord(m, withThumb) {
   return {
     id: m.id,
@@ -419,13 +417,13 @@ function cleanStruct(o) {
       mat: WALLMATS[w.mat] ? w.mat : 'stone',
       th: clamp(num(w.th) || 0.25, 0.05, 2)
     });
-  for (const d of o.doors || [])
-    s.doors.push({
-      x: num(d.x) | 0,
-      y: num(d.y) | 0,
-      o: d.o === 'v' ? 'v' : 'h',
-      type: ['door', 'double', 'secret', 'portcullis', 'window', 'opening', 'shoji'].includes(d.type) ? d.type : 'door'
-    });
+  for (const d of o.doors || []) {
+    const type = ['door', 'double', 'secret', 'portcullis', 'window', 'opening', 'shoji'].includes(d.type)
+      ? d.type
+      : 'door';
+    if (d.o === 'a') s.doors.push({ x: num(d.x), y: num(d.y), o: 'a', a: num(d.a), type });
+    else s.doors.push({ x: num(d.x) | 0, y: num(d.y) | 0, o: d.o === 'v' ? 'v' : 'h', type });
+  }
   for (const b of o.objects || [])
     if (STAMPS[b.t])
       s.objects.push({
@@ -779,3 +777,4 @@ $('eJson').onclick = () =>
     drawStructView
   };
 })();
+$('appVer').textContent = 'v' + VERSION;
