@@ -114,12 +114,13 @@ dialog .hint{color:var(--dim);font-size:12px;margin-top:8px}
 .prof small{display:block;color:var(--dim)}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:50;font-size:15px}
 #busy.on{display:grid}
+.ver{font-size:.72em;opacity:.6;font-weight:400;margin-left:.3em}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <span class="title">Map Drawing</span>
+    <span class="title">Map Drawing <span id="appVer" class="ver"></span></span>
     <input class="name" id="mapName" spellcheck="false" title="Map name">
     <button id="bNew">New</button>
     <button id="bLib">Library</button>
@@ -338,6 +339,7 @@ dialog .hint{color:var(--dim);font-size:12px;margin-top:8px}
 
 <script>
 'use strict';
+const VERSION = '1.0'; // shown beside the title; bump with each release
 /* ============================================================
    Map Drawing — phase 1 core
    Maps are stored in cells; pixels are chosen only when rendering.
@@ -1648,7 +1650,6 @@ function gridInit(m) {
   }
   return m;
 }
-const cellWord = (m, n) => (isHex(m) ? (n === 1 ? 'hex' : 'hexes') : n === 1 ? 'square' : 'squares');
 const exportSize = (m, P) => [Math.round(m.exW * P), Math.round(m.exH * P)];
 
 function blankMap(name, cols, rows, ft, base, g = {}) {
@@ -1952,7 +1953,9 @@ function wallPath(ctx, w, P, seed) {
     else ctx.moveTo(x * P, y * P);
   }
 }
-const doorCenter = d => (d.o === 'h' ? [d.x + 0.5, d.y, 0] : [d.x, d.y + 0.5, Math.PI / 2]);
+// a door sits on a grid edge ('h' / 'v') or anywhere along an angled wall ('a': centre x, y and the wall's angle a)
+const doorCenter = d =>
+  d.o === 'a' ? [d.x, d.y, d.a] : d.o === 'h' ? [d.x + 0.5, d.y, 0] : [d.x, d.y + 0.5, Math.PI / 2];
 
 /* ---------- composite stairs: grand (imperial) and half-turn, built from flights, landings, rails and walls ---------- */
 const DIRV = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
@@ -8238,12 +8241,7 @@ function drawLabels(ctx, labels, P) {
 // Light occlusion: wall segments (minus openings that let light through) block light; visibility polygon per light.
 const LIGHT_PASSES = { opening: 1, portcullis: 1, window: 1, shoji: 1 };
 function lightBlockers(m) {
-  const gaps = m.struct.doors
-    .filter(d => LIGHT_PASSES[d.type])
-    .map(d => {
-      const [cx, cy] = doorCenter(d);
-      return d.o === 'h' ? { h: 1, c: cy, a: cx - 0.45, b: cx + 0.45 } : { h: 0, c: cx, a: cy - 0.45, b: cy + 0.45 };
-    });
+  const gaps = m.struct.doors.filter(d => LIGHT_PASSES[d.type]).map(d => doorCenter(d));
   const out = [];
   const extra = [];
   for (const st2 of m.struct.stairs || [])
@@ -8251,25 +8249,26 @@ function lightBlockers(m) {
       for (const w of stairParts(st2).walls) extra.push({ x1: w[0], y1: w[1], x2: w[2], y2: w[3] });
   for (const w of [...m.struct.walls.filter(w => w.mat !== 'balustrade'), ...extra]) {
     let pieces = [[w.x1, w.y1, w.x2, w.y2]];
-    for (const g of gaps) {
+    for (const [gx, gy, ga] of gaps) {
+      // cut 0.9 squares out of any wall piece the opening lies on
       const np = [];
       for (const p of pieces) {
-        const horiz = g.h && Math.abs(p[1] - p[3]) < 1e-6 && Math.abs(p[1] - g.c) < 0.05,
-          vert = !g.h && Math.abs(p[0] - p[2]) < 1e-6 && Math.abs(p[0] - g.c) < 0.05;
-        if (!horiz && !vert) {
+        const dx = p[2] - p[0],
+          dy = p[3] - p[1],
+          L = Math.hypot(dx, dy);
+        if (L < 1e-6) continue;
+        const ux = dx / L,
+          uy = dy / L,
+          along = (gx - p[0]) * ux + (gy - p[1]) * uy,
+          off = Math.abs((gx - p[0]) * -uy + (gy - p[1]) * ux),
+          parallel = Math.abs(Math.sin(ga - Math.atan2(dy, dx))) < 0.05;
+        if (!parallel || off > 0.08 || along + 0.45 <= 0 || along - 0.45 >= L) {
           np.push(p);
           continue;
         }
-        const k = horiz ? 0 : 1,
-          a0 = Math.min(p[k], p[k + 2]),
-          a1 = Math.max(p[k], p[k + 2]);
-        if (g.b <= a0 || g.a >= a1) {
-          np.push(p);
-          continue;
-        }
-        const mk = (s0, e0) => (horiz ? [s0, p[1], e0, p[1]] : [p[0], s0, p[0], e0]);
-        if (g.a > a0) np.push(mk(a0, g.a));
-        if (g.b < a1) np.push(mk(g.b, a1));
+        const at = t => [p[0] + ux * t, p[1] + uy * t];
+        if (along - 0.45 > 0) np.push([p[0], p[1], ...at(along - 0.45)]);
+        if (along + 0.45 < L) np.push([...at(along + 0.45), p[2], p[3]]);
       }
       pieces = np;
     }
@@ -9662,16 +9661,44 @@ function drawOverlay() {
     octx.setLineDash([6, 4]);
     octx.stroke();
     octx.setLineDash([]);
+    // rotation handle: a knob above the object, dragged round to turn it
+    const [kx, ky] = rotKnob(o),
+      ua = o.r - Math.PI / 2;
+    octx.strokeStyle = '#000';
+    octx.lineWidth = 4;
     octx.beginPath();
-    octx.moveTo(sx, sy);
-    octx.lineTo(sx + Math.cos(o.r) * r, sy + Math.sin(o.r) * r);
+    octx.moveTo(sx + Math.cos(ua) * r, sy + Math.sin(ua) * r);
+    octx.lineTo(kx, ky);
     octx.stroke();
+    octx.strokeStyle = '#f1d79c';
+    octx.lineWidth = 2;
+    octx.stroke();
+    octx.fillStyle = '#1b1a17';
+    octx.beginPath();
+    octx.arc(kx, ky, 12, 0, 7);
+    octx.fill();
+    octx.strokeStyle = '#f1d79c';
+    octx.lineWidth = 2;
+    octx.stroke();
+    octx.beginPath();
+    octx.arc(kx, ky, 6, -2.4, 1.2);
+    octx.stroke();
+    octx.beginPath();
+    octx.moveTo(kx + Math.cos(1.2) * 6 + 3, ky + Math.sin(1.2) * 6 - 2);
+    octx.lineTo(kx + Math.cos(1.2) * 6, ky + Math.sin(1.2) * 6);
+    octx.lineTo(kx + Math.cos(1.2) * 6 - 3.5, ky + Math.sin(1.2) * 6 - 1);
+    octx.stroke();
+    if (drag && drag.mode === 'rotate') {
+      const deg = Math.round(((((o.r * 180) / Math.PI) % 360) + 360) % 360);
+      label(`${deg}°`, kx, ky - 24);
+    }
   }
   if (tool === 'door' && hover) {
-    const e = nearestEdge(hover[0], hover[1]);
+    const e = doorSpot(hover[0], hover[1]);
     if (e) {
-      const [x1, y1] = toScr(e.x, e.y),
-        [x2, y2] = e.o === 'h' ? toScr(e.x + 1, e.y) : toScr(e.x, e.y + 1);
+      const [dcx, dcy, da] = doorCenter(e),
+        [x1, y1] = toScr(dcx - Math.cos(da) * 0.5, dcy - Math.sin(da) * 0.5),
+        [x2, y2] = toScr(dcx + Math.cos(da) * 0.5, dcy + Math.sin(da) * 0.5);
       octx.strokeStyle = 'rgba(0,0,0,.7)';
       octx.lineWidth = 8;
       octx.beginPath();
@@ -9990,6 +10017,43 @@ function snapPt(cx, cy, md, from) {
     y = from[1] + dy;
   }
   return [clamp(x, 0, map.cols), clamp(y, 0, map.rows)];
+}
+function rotKnob(o) {
+  // screen position of the rotation knob for a selected object
+  const st = STAMPS[o.t],
+    [sx, sy] = toScr(o.x, o.y),
+    rr = Math.max(st.w, st.h) * o.s * 0.55 * zoom + 30,
+    a = o.r - Math.PI / 2;
+  return [sx + Math.cos(a) * rr, sy + Math.sin(a) * rr];
+}
+function doorSpot(cx, cy) {
+  // where a door would go: the nearest angled wall within reach, else the nearest grid edge
+  let best = null;
+  for (const w of map.struct.walls) {
+    const dx = w.x2 - w.x1,
+      dy = w.y2 - w.y1,
+      L = Math.hypot(dx, dy);
+    if (L < 0.3 || Math.abs(dx) < 1e-6 || Math.abs(dy) < 1e-6) continue; // straight walls use grid edges
+    const t = clamp(((cx - w.x1) * dx + (cy - w.y1) * dy) / (L * L), 0, 1),
+      px = w.x1 + dx * t,
+      py = w.y1 + dy * t,
+      dist = Math.hypot(cx - px, cy - py);
+    if (dist < 0.6 && (!best || dist < best.dist)) {
+      const s = clamp(Math.round((t * L) / 0.25) * 0.25, Math.min(0.45, L / 2), Math.max(L - 0.45, L / 2)); // snap along the wall, keep it on the wall
+      best = {
+        dist,
+        x: +(w.x1 + (dx * s) / L).toFixed(3),
+        y: +(w.y1 + (dy * s) / L).toFixed(3),
+        o: 'a',
+        a: +Math.atan2(dy, dx).toFixed(4)
+      };
+    }
+  }
+  if (best) {
+    delete best.dist;
+    return best;
+  }
+  return nearestEdge(cx, cy);
 }
 function nearestEdge(cx, cy) {
   const fx = cx - Math.floor(cx),
@@ -10564,12 +10628,16 @@ view.addEventListener('pointerdown', e => {
       break;
     }
     case 'door': {
-      const ed = nearestEdge(cx, cy);
+      const ed = doorSpot(cx, cy);
       if (!ed) break;
       pushUndo();
       const st = map.struct,
-        nd = { ...ed, type: $('doorType').value };
-      const i = st.doors.findIndex(d => d.x === ed.x && d.y === ed.y && d.o === ed.o);
+        nd = { ...ed, type: $('doorType').value },
+        [ex, ey] = doorCenter(ed);
+      const i = st.doors.findIndex(d => {
+        const [x, y] = doorCenter(d);
+        return Math.hypot(x - ex, y - ey) < 0.3;
+      });
       if (i >= 0) st.doors[i] = nd;
       else st.doors.push(nd);
       structChanged();
@@ -10627,6 +10695,16 @@ view.addEventListener('pointerdown', e => {
       break;
     }
     case 'select': {
+      if (selObj !== null && map.struct.objects[selObj]) {
+        // grab the rotation knob first
+        const [kx, ky] = rotKnob(map.struct.objects[selObj]),
+          [px, py] = toScr(cx, cy);
+        if (Math.hypot(px - kx, py - ky) <= (e.pointerType === 'mouse' ? 14 : 22)) {
+          drag = { mode: 'rotate', pushed: false };
+          drawOverlay();
+          break;
+        }
+      }
       const h = hitMovable(cx, cy);
       selObj = null;
       selStair = h && h.kind === 'stairs' ? h.i : null;
@@ -10810,6 +10888,22 @@ view.addEventListener('pointermove', e => {
         structChanged();
       }
     }
+    if (drag.mode === 'rotate' && selObj !== null && map.struct.objects[selObj]) {
+      const o = map.struct.objects[selObj],
+        step = e.shiftKey ? 0 : Math.PI / 12; // 15° steps; hold Shift to turn freely
+      let a = Math.atan2(cy - o.y, cx - o.x) + Math.PI / 2;
+      if (step) a = Math.round(a / step) * step;
+      a = +(((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(3);
+      if (a !== o.r) {
+        if (!drag.pushed) {
+          pushUndo();
+          drag.pushed = true;
+        }
+        o.r = a;
+        structChanged();
+      }
+      drawOverlay();
+    }
     if (drag.mode === 'move' && selObj !== null) {
       if (!drag.pushed) {
         pushUndo();
@@ -10835,6 +10929,11 @@ view.addEventListener('pointermove', e => {
 });
 function endDrag() {
   if (!drag) return;
+  if (drag.mode === 'rotate') {
+    drag = null;
+    drawOverlay();
+    return;
+  }
   if (drag.mode === 'cstair') {
     drag = null;
     const s2 = cstairDraft && cstairDraft.s;
@@ -11892,17 +11991,15 @@ function thumbnail() {
   return c.toDataURL('image/jpeg', 0.75);
 }
 const extraLayers = m =>
-  (m.layers || [])
-    .slice(1)
-    .map(l => ({
-      id: l.id,
-      name: l.name,
-      visible: l.visible,
-      opacity: l.opacity,
-      dm: l.dm,
-      labels: l.labels,
-      struct: l.struct
-    }));
+  (m.layers || []).slice(1).map(l => ({
+    id: l.id,
+    name: l.name,
+    visible: l.visible,
+    opacity: l.opacity,
+    dm: l.dm,
+    labels: l.labels,
+    struct: l.struct
+  }));
 function toRecord(m, withThumb) {
   return {
     id: m.id,
@@ -12257,13 +12354,13 @@ function cleanStruct(o) {
       mat: WALLMATS[w.mat] ? w.mat : 'stone',
       th: clamp(num(w.th) || 0.25, 0.05, 2)
     });
-  for (const d of o.doors || [])
-    s.doors.push({
-      x: num(d.x) | 0,
-      y: num(d.y) | 0,
-      o: d.o === 'v' ? 'v' : 'h',
-      type: ['door', 'double', 'secret', 'portcullis', 'window', 'opening', 'shoji'].includes(d.type) ? d.type : 'door'
-    });
+  for (const d of o.doors || []) {
+    const type = ['door', 'double', 'secret', 'portcullis', 'window', 'opening', 'shoji'].includes(d.type)
+      ? d.type
+      : 'door';
+    if (d.o === 'a') s.doors.push({ x: num(d.x), y: num(d.y), o: 'a', a: num(d.a), type });
+    else s.doors.push({ x: num(d.x) | 0, y: num(d.y) | 0, o: d.o === 'v' ? 'v' : 'h', type });
+  }
   for (const b of o.objects || [])
     if (STAMPS[b.t])
       s.objects.push({
@@ -12617,6 +12714,7 @@ $('eJson').onclick = () =>
     drawStructView
   };
 })();
+$('appVer').textContent = 'v' + VERSION;
 </script>
 </body>
 </html>

@@ -264,7 +264,9 @@ function wallPath(ctx, w, P, seed) {
     else ctx.moveTo(x * P, y * P);
   }
 }
-const doorCenter = d => (d.o === 'h' ? [d.x + 0.5, d.y, 0] : [d.x, d.y + 0.5, Math.PI / 2]);
+// a door sits on a grid edge ('h' / 'v') or anywhere along an angled wall ('a': centre x, y and the wall's angle a)
+const doorCenter = d =>
+  d.o === 'a' ? [d.x, d.y, d.a] : d.o === 'h' ? [d.x + 0.5, d.y, 0] : [d.x, d.y + 0.5, Math.PI / 2];
 
 /* ---------- composite stairs: grand (imperial) and half-turn, built from flights, landings, rails and walls ---------- */
 const DIRV = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };

@@ -114,12 +114,13 @@ dialog .hint{color:var(--dim);font-size:12px;margin-top:8px}
 .prof small{display:block;color:var(--dim)}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:50;font-size:15px}
 #busy.on{display:grid}
+.ver{font-size:.72em;opacity:.6;font-weight:400;margin-left:.3em}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <span class="title">Map Drawing</span>
+    <span class="title">Map Drawing <span id="appVer" class="ver"></span></span>
     <input class="name" id="mapName" spellcheck="false" title="Map name">
     <button id="bNew">New</button>
     <button id="bLib">Library</button>

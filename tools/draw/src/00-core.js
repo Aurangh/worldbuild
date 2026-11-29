@@ -1,4 +1,5 @@
 'use strict';
+const VERSION = '1.0'; // shown beside the title; bump with each release
 /* ============================================================
    Map Drawing — phase 1 core
    Maps are stored in cells; pixels are chosen only when rendering.
