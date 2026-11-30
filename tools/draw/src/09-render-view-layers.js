@@ -118,6 +118,12 @@ function renderFull0(m, P, withGrid, opt = {}) {
   const ctx = c.getContext('2d'),
     strip = Math.max(1, Math.floor(1600 / P));
   const Ls = shownLayers(m, !!opt.dm);
+  // floors export: the floor below, dimmed, shows through the open gaps of an upper floor
+  if (opt.under) {
+    ctx.filter = 'brightness(0.45) saturate(0.6)';
+    ctx.drawImage(opt.under, 0, 0, c.width, c.height);
+    ctx.filter = 'none';
+  }
   for (const l of Ls) {
     const lv = layerView(m, l);
     const tc = document.createElement('canvas');
@@ -225,7 +231,52 @@ function ensureLayers(m, extras = [], active) {
 function newLayer(name, o = {}) {
   const labels = new Uint8Array(map.cols * R * map.rows * R);
   labels.fill(255);
-  return { id: uid(), name, visible: true, opacity: o.opacity ?? 1, dm: !!o.dm, labels, struct: emptyStruct() };
+  return {
+    id: uid(),
+    name,
+    visible: true,
+    opacity: o.opacity ?? 1,
+    dm: !!o.dm,
+    ...(o.floor ? { floor: true } : {}),
+    labels,
+    struct: emptyStruct()
+  };
+}
+/* ---------- floors: the base is the lowest floor; a layer marked as a floor starts the next one up.
+   Other layers (roofs, after event) belong to the floor below them; DM layers never leave the tool. ---------- */
+const FLOOR_NAME = /floor|level|storey|story|basement|cellar|attic|loft|planta|piso|nivel|s[oó]tano|[eé]tage/i;
+const isFloorLayer = (m, l) => l === m.layers[0] || (l.floor ?? (!l.dm && FLOOR_NAME.test(l.name)));
+function floorGroups(m) {
+  const G = [];
+  for (const l of m.layers) {
+    if (l.dm) continue;
+    if (isFloorLayer(m, l)) G.push({ floor: l, extras: [] });
+    else if (G.length) G[G.length - 1].extras.push(l);
+  }
+  return G;
+}
+// shows exactly these layers (the first one at full opacity) while fn runs
+function withLayers(m, show, fn) {
+  const saved = m.layers.map(l => [l.visible, l.opacity]);
+  try {
+    for (const l of m.layers) l.visible = show.includes(l);
+    show[0].opacity = 1;
+    return fn();
+  } finally {
+    m.layers.forEach((l, i) => ([l.visible, l.opacity] = saved[i]));
+  }
+}
+const floorShown = g => [g.floor, ...g.extras.filter(l => l.visible)];
+function renderFloorImage(m, gi, P, opt = {}) {
+  const G = floorGroups(m),
+    g = G[gi];
+  const under =
+    opt.below && gi > 0
+      ? withLayers(m, floorShown(G[gi - 1]), () => renderFull(m, P, false, { top: opt.top, season: opt.season }))
+      : null;
+  return withLayers(m, floorShown(g), () =>
+    renderFull(m, P, false, { tod: opt.tod, season: opt.season, top: opt.top, under })
+  );
 }
 function setActiveLayer(id) {
   const l = map.layers.find(x => x.id === id) || map.layers[0];

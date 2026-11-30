@@ -197,7 +197,7 @@ function applyPacks() {
 const LAYER_PRESETS = {
   empty: ['Layer', {}],
   roofs: ['Roofs', {}],
-  upper: ['Upper floor', { opacity: 0.6 }],
+  upper: ['Upper floor', { opacity: 0.6, floor: true }],
   event: ['After event', {}],
   dm: ['DM notes', { dm: true }]
 };
@@ -211,11 +211,15 @@ function buildLayerPanel() {
     const d = document.createElement('div');
     d.className = 'lay' + (l.id === map.activeLayer ? ' on' : '');
     d.title = 'Click to draw on this layer';
-    d.innerHTML = `<input type="checkbox" ${l.visible ? 'checked' : ''} title="Show / hide"><span class="nm"></span><span class="ctl">${base ? '' : '<button data-a="up" title="Move up">▲</button><button data-a="dn" title="Move down">▼</button><button data-a="dm" title="DM only">DM</button><button data-a="del" title="Delete layer">×</button>'}<button data-a="ren" title="Rename">✎</button></span>${base ? '' : `<input type="range" min="0.1" max="1" step="0.05" value="${l.opacity}" title="Opacity">`}`;
+    d.innerHTML = `<input type="checkbox" ${l.visible ? 'checked' : ''} title="Show / hide"><span class="nm"></span><span class="ctl">${base ? '' : '<button data-a="up" title="Move up">▲</button><button data-a="dn" title="Move down">▼</button><button data-a="fl" title="Floor: a new level for the tracker (off = belongs to the floor below, like roofs)">🏛</button><button data-a="dm" title="DM only">DM</button><button data-a="del" title="Delete layer">×</button>'}<button data-a="ren" title="Rename">✎</button></span>${base ? '' : `<input type="range" min="0.1" max="1" step="0.05" value="${l.opacity}" title="Opacity">`}`;
     d.querySelector('.nm').textContent = l.name;
     if (l.dm) {
       const sm = document.createElement('small');
       sm.textContent = 'DM only';
+      d.querySelector('.nm').appendChild(sm);
+    } else if (!base && isFloorLayer(map, l)) {
+      const sm = document.createElement('small');
+      sm.textContent = 'floor';
       d.querySelector('.nm').appendChild(sm);
     }
     d.onclick = ev => {
@@ -248,6 +252,12 @@ function buildLayerPanel() {
               buildLayerPanel();
               touchSave();
             }
+            return;
+          }
+          if (a === 'fl') {
+            l.floor = !isFloorLayer(map, l);
+            buildLayerPanel();
+            touchSave();
             return;
           }
           if (a === 'dm') {

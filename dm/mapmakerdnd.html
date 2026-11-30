@@ -208,7 +208,7 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
   <button id="modeBtn">GM mode</button>
   <span style="flex:1"></span>
   <button id="importBtn" class="gmonly">🖼 Import map</button>
-  <button id="floorBtn" class="gmonly" title="add floors from images, one per floor (and an optional map-floors manifest)">🏛 Floors…</button>
+  <button id="floorBtn" class="gmonly" title="load floors: the .floors.json file exported by the Map Drawing tool, or several images (one per floor)">🏛 Floors…</button>
   <button id="buildBtn" class="gmonly">🐉 Builder</button>
   <button id="notesBtn" class="gmonly">📖 Encounter</button>
   <button id="roomsBtn" class="gmonly" title="open the encounter document at the rooms">🏠 Rooms</button>
@@ -899,8 +899,9 @@ function flStem(n){return n.replace(/\.[a-z0-9]+$/i,'')}
 $('#floorBtn').onclick=()=>$('#floorfile').click();
 $('#floorfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
   let imgs=fs.filter(f=>/^image\//.test(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name)),man=null;
-  for(const f of fs.filter(f=>/\.json$/i.test(f.name))){try{const d=JSON.parse(await f.text());
+  for(const f of fs.filter(f=>!imgs.includes(f))){try{const d=JSON.parse(await f.text());
     if(d&&d.kind==='map-floors'){if(+d.gct>1)return msg('this manifest needs a newer tracker (contract v'+d.gct+')');man=d}}catch(err){return msg('not a valid manifest file')}}
+  if(man&&Array.isArray(man.floors)&&man.floors.some(f=>f&&f.src))return flLoadBundle(man);
   flq.names={};
   if(man&&Array.isArray(man.floors)){const by={};imgs.forEach(f=>by[f.name]=f);const ord=[];
     for(const x of man.floors){if(x&&x.image&&by[x.image]){ord.push(by[x.image]);flq.names[x.image]=String(x.name||flStem(x.image))}}
@@ -923,6 +924,34 @@ async function flApply(){const cols=+$('#icols').value,rows=+$('#irows').value;i
   let first=0;if(flq.fresh&&!st.floors){st.bgImg=out[0].bg;st.terrain=Array(st.cols*st.rows).fill(0);flEnsure();st.floors[0].name=out[0].name;first=1}
   for(let i=first;i<out.length;i++)flAdd(out[i].name,out[i].bg);
   $('#imodal').style.display='none';closeFloorImport();renderPal();renderZoneOpts();updateBgBtn();touch();msg(out.length+' floor'+(out.length>1?'s':'')+' added')}
+// a floors file from the Map Drawing tool: the images are inside and the grid is exact, so there is nothing to crop.
+// Loading it again after redrawing replaces the images only; fog, rooms, labels, traps and tokens stay.
+async function flBundleImg(src){const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});if(!im)return null;
+  const sc=Math.min(1,2000/Math.max(im.width,im.height));if(sc===1&&/^data:image\/jpeg/.test(src))return src;
+  const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+async function flLoadBundle(man){
+  const cols=+((man.grid||{}).cols),rows=+((man.grid||{}).rows),list=man.floors.filter(f=>f&&f.src);
+  if(!(cols>1&&rows>1))return msg('this floors file has no grid size');
+  const imgs=[];for(const f of list){const bg=await flBundleImg(f.src);if(!bg)return msg('could not read the image of '+(f.name||'a floor'));imgs.push({did:String(f.id||''),name:String(f.name||'Floor '+(imgs.length+1)).slice(0,40),bg})}
+  const same=cols===st.cols&&rows===st.rows,empty=isPristine()||(!st.floors&&!st.bgImg&&!st.terrain.some(v=>v)&&!st.tokens.length);
+  let mode=st.floors&&same?'update':empty?'fresh':same?'here':'new';
+  if(mode==='here'&&!confirm('Add '+imgs.length+' floor'+(imgs.length>1?'s':'')+' from \u201c'+(man.name||'the drawing')+'\u201d to this map?\nThis map becomes \u201c'+imgs[0].name+'\u201d: its image is replaced, its fog, rooms and tokens stay.\n\nCancel, then 🗂 Maps \u2192 New map, to load them into a fresh map instead.'))return;
+  if(mode==='new'){if(!confirm('These floors are '+cols+'\u00d7'+rows+' squares and this map is '+st.cols+'\u00d7'+st.rows+'. Start a new map with them?'))return;if(!autosaveCurrent())return;
+    const camp=st.campaign;pushUndo();loadState(Object.assign(freshState(),{campaign:camp}));mode='fresh'}
+  else pushUndo();
+  let upd=0,add=0;
+  if(mode==='fresh'){if(cols!==st.cols||rows!==st.rows)resetGrid(cols,rows);
+    st.bgImg=imgs[0].bg;st.terrain=Array(cols*rows).fill(0);
+    if(imgs.length>1){flEnsure();Object.assign(st.floors[0],{name:imgs[0].name,did:imgs[0].did});for(const g of imgs.slice(1)){flAdd(g.name,g.bg);st.floors[st.floors.length-1].did=g.did}}
+    if(man.name&&(!st.title||st.title==='New Encounter'))st.title=man.name;add=imgs.length}
+  else if(imgs.length===1&&!st.floors){st.bgImg=imgs[0].bg;upd=1}
+  else{const wasSingle=!st.floors;flEnsure();flStore();const F=st.floors,cur=F[st.fl].id,match=[];
+    for(const g of imgs){let f=F.find(x=>!match.includes(x)&&g.did&&x.did===g.did)||F.find(x=>!match.includes(x)&&x.name===g.name&&!imgs.some(h=>h!==g&&h.did&&h.did===x.did))||(wasSingle&&!match.length?F[0]:null);
+      if(f){f.bgImg=g.bg;f.did=g.did;if(wasSingle&&f===F[0])f.name=g.name;upd++}else{flAdd(g.name,g.bg);f=F[F.length-1];f.did=g.did;add++}match.push(f)}
+    if(match.length===F.length)st.floors=match; // every floor came from the drawing: follow its order, lowest first
+    st.fl=st.floors.findIndex(f=>f.id===cur);const a=st.floors[st.fl];for(const k of FL_KEYS){st[k]=a[k];delete a[k]}}
+  $('#title').value=st.title;renderPal();renderZoneOpts();updateBgBtn();touch();
+  msg((man.name?man.name+': ':'')+(add?add+' floor'+(add>1?'s':'')+' added':'')+(add&&upd?', ':'')+(upd?upd+' updated (fog, rooms and tokens kept)':''))}
 function closeFloorImport(){flq.on=false;flq.files=[];$('#iTerrain').style.display='';$('#iBg').textContent='Use as background'}
 $('#iClose').addEventListener('click',()=>{if(flq.on)closeFloorImport()});
 $('#imodal').addEventListener('click',e=>{if(e.target.id==='imodal'&&flq.on)closeFloorImport()});
