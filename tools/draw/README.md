@@ -55,4 +55,5 @@ The tool as it ships in v1. Changes after v1 are bug fixes unless a new version 
 - **Light and time:** time of day, night with walls and closed doors blocking light, D&D 3.5 / 5e light presets with bright and shadowy rings, cone lights, glowing terrain.
 - **Height:** ground height in 5 ft steps with natural cliffs or map contours; shadows that follow the sun; tall objects cast longer shadows.
 - **Layers:** overlay layers with opacity and visibility; roofs and tree canopies switch.
+- **Floors:** the base is the lowest floor and a layer marked 🏛 starts the next one up (layers named like *floor*, *level* or *basement* count as floors until you say otherwise); other layers go with the floor below them. Export → *Floors for the tracker* writes one `.floors.json` with an image per floor, lowest first (`kind: map-floors`, `gct: 1`, `grid {cols, rows, px, ft}`, `floors [{id, name, src}]`). The tracker's 🏛 Floors… loads it with no cropping; loading it again after a redraw replaces only the images.
 - **Input:** mouse, keyboard shortcuts, touch and pen (Android tablets).

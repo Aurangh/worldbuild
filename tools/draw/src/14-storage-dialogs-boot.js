@@ -60,6 +60,7 @@ const extraLayers = m =>
     visible: l.visible,
     opacity: l.opacity,
     dm: l.dm,
+    ...(l.floor != null ? { floor: !!l.floor } : {}),
     labels: l.labels,
     struct: l.struct
   }));
@@ -134,6 +135,7 @@ function fromRecord(r) {
           visible: l.visible !== false,
           opacity: clamp(+l.opacity || 1, 0.05, 1),
           dm: !!l.dm,
+          ...(l.floor != null ? { floor: !!l.floor } : {}),
           labels: new Uint8Array(l.labels),
           struct: cleanStruct(l.struct)
         })),
@@ -572,6 +574,7 @@ function parseProject(o) {
           visible: l.visible !== false,
           opacity: clamp(+l.opacity || 1, 0.05, 1),
           dm: !!l.dm,
+          ...(l.floor != null ? { floor: !!l.floor } : {}),
           labels: decode(sv, true),
           struct: cleanStruct(l.struct)
         };
@@ -701,6 +704,7 @@ $('bExport').onclick = () => {
   $('eSeason').value = map.season || 'summer';
   if (!$('dlgExp').dataset.touched) $('ePx').value = Math.min(400, map.px * 2);
   expHint();
+  buildFloorList();
   $('dlgExp').showModal();
 };
 $('ePx').addEventListener('input', () => ($('dlgExp').dataset.touched = 1));
@@ -718,6 +722,65 @@ $('eOk').onclick = async () => {
   } catch (err) {
     $('busy').classList.remove('on');
     alert('Export failed: ' + err.message);
+  }
+};
+/* ---------- floors for the tracker: one file with every floor's image, lowest first ---------- */
+function buildFloorList() {
+  const box = $('eFlList');
+  box.innerHTML = '';
+  map.layers.forEach((l, i) => {
+    if (l.dm) return;
+    const r = document.createElement('label');
+    r.className = 'flrow';
+    r.innerHTML = `<input type="checkbox" ${isFloorLayer(map, l) ? 'checked' : ''} ${i ? '' : 'disabled'}><span></span>`;
+    r.querySelector('span').textContent = l.name + (i ? '' : ' (lowest floor)');
+    r.querySelector('input').onchange = ev => {
+      l.floor = ev.target.checked;
+      buildLayerPanel();
+      touchSave();
+      floorHint();
+    };
+    box.prepend(r);
+  });
+  floorHint();
+}
+function floorHint() {
+  const G = floorGroups(map);
+  $('eFlPx').textContent = `${map.px} px per square, like the Tracker profile`;
+  $('eFlHint').textContent = isHex(map)
+    ? 'The tracker uses square grids, so floors can only be exported from square maps.'
+    : `${G.length} floor${G.length > 1 ? 's' : ''}, lowest first: ${G.map(g => g.floor.name + (g.extras.length ? ` (+ ${g.extras.map(l => l.name).join(', ')})` : '')).join(' · ')}`;
+  $('eFloors').disabled = isHex(map);
+}
+const floorsName = s =>
+  `${slug(map.name)}${s.season && s.season !== 'summer' ? '_' + s.season : ''}${s.tod && s.tod !== 'day' ? '_' + s.tod : ''}.floors.json`;
+$('eFloors').onclick = async () => {
+  if (isHex(map)) return;
+  const s = expSettings(),
+    G = floorGroups(map),
+    P = map.px;
+  $('busy').classList.add('on');
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const floors = [];
+    for (let i = 0; i < G.length; i++) {
+      const c = renderFloorImage(map, i, P, { tod: s.tod, season: s.season, top: s.top, below: $('eBelow').checked });
+      floors.push({ id: G[i].floor.id, name: G[i].floor.name, src: c.toDataURL('image/jpeg', 0.9) });
+    }
+    const out = {
+      kind: 'map-floors',
+      gct: 1,
+      from: 'map-drawing ' + VERSION,
+      name: map.name,
+      grid: { cols: map.cols, rows: map.rows, px: P, ft: map.ft || 5 },
+      tod: s.tod || 'day',
+      floors
+    };
+    download(new Blob([JSON.stringify(out)], { type: 'application/json' }), floorsName(s));
+  } catch (err) {
+    alert('Floor export failed: ' + err.message);
+  } finally {
+    $('busy').classList.remove('on');
   }
 };
 $('eJson').onclick = () =>

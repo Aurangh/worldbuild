@@ -111,6 +111,12 @@ dialog .hint{color:var(--dim);font-size:12px;margin-top:8px}
 .prof{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .prof label{display:flex;gap:8px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
 .prof label:has(input:checked){border-color:var(--acc);background:#2a2416}
+.efl{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:8px 0}
+.efl summary{cursor:pointer}
+.efl[open] summary{margin-bottom:6px}
+.efl #eFlList{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+.flrow{display:flex;gap:6px;align-items:center;font-size:13px}
+.efl #eFloors{margin-top:6px}
 .prof small{display:block;color:var(--dim)}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:50;font-size:15px}
 #busy.on{display:grid}
@@ -326,6 +332,14 @@ dialog .hint{color:var(--dim);font-size:12px;margin-top:8px}
     <label>Time of day</label><select id="eTod"><option value="day">Day</option><option value="dawn">Dawn</option><option value="golden">Golden hour</option><option value="dusk">Dusk</option><option value="night">Night</option></select>
   </div>
   <div class="hint" id="eHint"></div>
+  <details class="efl" id="eFlBox">
+    <summary><b>Floors for the tracker</b> — one file with an image per floor</summary>
+    <div class="hint">Ticked layers start a new floor; the others (roofs, after event) go with the floor below them. DM layers are left out. Uses the season, time of day and roofs settings above, at <span id="eFlPx"></span>.</div>
+    <div id="eFlList"></div>
+    <label class="flrow"><input type="checkbox" id="eBelow" checked><span>Show the floor below, dimmed, through open gaps (shafts, stairwells, balconies)</span></label>
+    <div class="hint" id="eFlHint"></div>
+    <button id="eFloors">Export floors (.floors.json)</button>
+  </details>
   <div class="actions">
     <button id="eJson">Project file (.json)</button>
     <span class="sp"></span>
