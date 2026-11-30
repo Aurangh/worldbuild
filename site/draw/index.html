@@ -8799,6 +8799,29 @@ function withLayers(m, show, fn) {
   }
 }
 const floorShown = g => [g.floor, ...g.extras.filter(l => l.visible)];
+// sight for the tracker: wall pieces that block sight, plus doors the DM can open (all in squares).
+// Windows, archways, portcullises and shoji screens let sight through; secret doors open like doors.
+const SIGHT_DOORS = { door: 1, double: 1, secret: 1 };
+function floorSight(m, g) {
+  const ls = [g.floor, ...g.extras.filter(l => l.visible)],
+    all = k => ls.flatMap(l => l.struct[k] || []);
+  const doors = all('doors');
+  const blk = lightBlockers({
+    struct: { walls: all('walls'), stairs: all('stairs'), doors: doors.map(d => (d.type === 'secret' ? { ...d, type: 'opening' } : d)) }
+  });
+  const r = v => Math.round(v * 1000) / 1000;
+  return {
+    walls: blk.filter(p => Math.hypot(p[2] - p[0], p[3] - p[1]) > 1e-3).map(p => p.map(r)),
+    doors: doors
+      .filter(d => SIGHT_DOORS[d.type])
+      .map(d => {
+        const [cx, cy, a] = doorCenter(d),
+          ux = Math.cos(a) * 0.5,
+          uy = Math.sin(a) * 0.5;
+        return { x1: r(cx - ux), y1: r(cy - uy), x2: r(cx + ux), y2: r(cy + uy), type: d.type };
+      })
+  };
+}
 function renderFloorImage(m, gi, P, opt = {}) {
   const G = floorGroups(m),
     g = G[gi];
@@ -12777,7 +12800,7 @@ $('eFloors').onclick = async () => {
     const floors = [];
     for (let i = 0; i < G.length; i++) {
       const c = renderFloorImage(map, i, P, { tod: s.tod, season: s.season, top: s.top, below: $('eBelow').checked });
-      floors.push({ id: G[i].floor.id, name: G[i].floor.name, src: c.toDataURL('image/jpeg', 0.9) });
+      floors.push({ id: G[i].floor.id, name: G[i].floor.name, src: c.toDataURL('image/jpeg', 0.9), ...floorSight(map, G[i]) });
     }
     const out = {
       kind: 'map-floors',

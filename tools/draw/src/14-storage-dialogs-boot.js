@@ -765,7 +765,7 @@ $('eFloors').onclick = async () => {
     const floors = [];
     for (let i = 0; i < G.length; i++) {
       const c = renderFloorImage(map, i, P, { tod: s.tod, season: s.season, top: s.top, below: $('eBelow').checked });
-      floors.push({ id: G[i].floor.id, name: G[i].floor.name, src: c.toDataURL('image/jpeg', 0.9) });
+      floors.push({ id: G[i].floor.id, name: G[i].floor.name, src: c.toDataURL('image/jpeg', 0.9), ...floorSight(map, G[i]) });
     }
     const out = {
       kind: 'map-floors',

@@ -6,7 +6,12 @@
 :root{--bg:#15171c;--p:#1e2128;--b:#2e323c;--tx:#d7dae0;--ac:#5b9bd5}
 *{box-sizing:border-box}
 body{margin:0;font:13px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx);height:100vh;display:flex;flex-direction:column;overflow:hidden}
-#top{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--p);border-bottom:1px solid var(--b);flex-wrap:wrap}
+#top{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--p);border-bottom:1px solid var(--b);flex-wrap:wrap;position:relative;z-index:20}
+.menu{position:relative}
+.mlist{display:none;position:absolute;top:calc(100% + 4px);right:0;z-index:60;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px;flex-direction:column;gap:3px;min-width:210px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.menu.open .mlist{display:flex}.menu.open .mbtn{background:var(--ac);color:#fff;border-color:var(--ac)}
+.mlist button{text-align:left;width:100%}.mlist hr{border:0;border-top:1px solid var(--b);margin:2px 0;width:100%}
+body.player .mlist .gmonly{display:none!important}
 input[type=text],input[type=number],textarea{background:#12141a;border:1px solid var(--b);color:var(--tx);padding:4px 6px;border-radius:4px;font:inherit}
 #title{font-size:15px;font-weight:600;width:180px}
 button,select{background:#262a33;border:1px solid var(--b);color:var(--tx);padding:4px 8px;border-radius:4px;cursor:pointer;font:inherit}
@@ -14,14 +19,15 @@ button:hover{background:#323744}
 button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .num{width:54px}
 #main{flex:1;display:flex;min-height:0}
-#tools{width:158px;padding:8px;background:var(--p);border-right:1px solid var(--b);display:flex;flex-direction:column;gap:4px;overflow-y:auto;flex:none}
+#tools{width:196px;padding:8px;background:var(--p);border-right:1px solid var(--b);display:flex;flex-direction:column;gap:4px;overflow-y:auto;flex:none}
 #tools h4,#side h4{margin:6px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8a8f9a}
 .tool{text-align:left}
 #pal{display:flex;flex-wrap:wrap;gap:4px}
 .sw{width:24px;height:24px;border-radius:4px;border:2px solid #444;cursor:pointer;padding:0;position:relative}
 .sw.on{border-color:#fff}
 .sw.los::after{content:'▮';position:absolute;right:1px;bottom:-3px;font-size:9px;color:#fff;text-shadow:0 0 2px #000}
-#paledit,#roomopts,#zoneopts{display:flex;flex-direction:column;gap:4px}
+#roomopts,#zoneopts{display:flex;flex-direction:column;gap:4px}
+.trow2{display:flex;gap:4px}.trow2>*{flex:1;min-width:0}
 #paledit input[type=color]{width:100%;height:26px;padding:0;border:1px solid var(--b);background:none;border-radius:4px;cursor:pointer}
 #aoeopts{display:none;flex-direction:column;gap:4px}
 #aoeopts.show{display:flex}
@@ -207,25 +213,32 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
   </span>
   <button id="modeBtn">GM mode</button>
   <span style="flex:1"></span>
-  <button id="importBtn" class="gmonly">🖼 Import map</button>
-  <button id="floorBtn" class="gmonly" title="load floors: the .floors.json file exported by the Map Drawing tool, or several images (one per floor)">🏛 Floors…</button>
-  <button id="buildBtn" class="gmonly">🐉 Builder</button>
-  <button id="notesBtn" class="gmonly">📖 Encounter</button>
-  <button id="roomsBtn" class="gmonly" title="open the encounter document at the rooms">🏠 Rooms</button>
-  <button id="postBtn" class="gmonly">✍ Post</button>
-  <button id="partyBtn" class="gmonly" title="import the party from the character sheet's stat lines (.md), with optional token images">🧙 Party…</button><input id="partyFile" type="file" accept=".md,.txt,image/*" multiple hidden>
-  <button id="bgRemove" class="gmonly" style="display:none">Remove bg</button>
-  <button id="filesBtn" class="gmonly">🗂 Maps</button>
-  <button id="saveBtn" class="gmonly">Save</button>
-  <button id="expJson" class="gmonly">JSON ⬇</button>
-  <button id="impJson" class="gmonly">JSON ⬆</button>
-  <button id="playerLink" class="gmonly" title="copy the player view URL">🔗 Link</button>
-  <button id="expPng" title="exports the player view">PNG ⬇</button>
+  <div class="menu gmonly"><button class="mbtn" title="bestiary, party import and forum posts">🎲 Game ▾</button><div class="mlist">
+    <button id="buildBtn">🐉 Bestiary &amp; builder</button>
+    <button id="partyBtn" title="import the party from the character sheet's stat lines (.md), with optional token images">🧙 Import party…</button>
+    <button id="postBtn">✍ Compose post</button>
+  </div></div>
+  <input id="partyFile" type="file" accept=".md,.txt,image/*" multiple hidden>
+  <div class="menu"><button class="mbtn">🗂 File ▾</button><div class="mlist">
+    <button id="filesBtn" class="gmonly">🗂 Maps (campaigns)</button>
+    <button id="saveBtn" class="gmonly">💾 Save</button>
+    <hr class="gmonly">
+    <button id="floorBtn" class="gmonly" title="the .floors.json file exported by the Map Drawing tool (all floors, walls and doors), or several images, one per floor">🏛 Load map…</button>
+    <button id="importBtn" class="gmonly" title="use one image as this floor's background (no walls)">🖼 Background image…</button>
+    <button id="bgRemove" class="gmonly" style="display:none">✕ Remove background image</button>
+    <hr class="gmonly">
+    <button id="impJson" class="gmonly">⬆ Open JSON</button>
+    <button id="expJson" class="gmonly">⬇ Save as JSON</button>
+    <button id="expPng" title="exports the player view">⬇ PNG (player view)</button>
+    <button id="obsBtn" class="gmonly" title="save this map, or the world map, as notes with images in your Obsidian vault">📓 Obsidian</button>
+  </div></div>
+  <div class="menu gmonly"><button class="mbtn" title="what the players get: the site, Discord and the player link">🌐 Publish ▾</button><div class="mlist">
+    <button id="publishBtn" title="publish the shared area to your site for the players">🌐 Publish to site…</button>
+    <button id="dRoundQuick" title="post map + this round's log to the campaign's Discord channel">📤 Post round to Discord</button>
+    <button id="discordBtn">💬 Discord settings…</button>
+    <button id="playerLink" title="copy the player view URL">🔗 Copy player link</button>
+  </div></div>
   <button id="worldBtn" class="gmonly" title="hex world map for the campaign: terrain, points of interest, links to battle maps">🗺 World</button>
-  <button id="publishBtn" class="gmonly" title="publish the shared area to your site for the players">🌐 Publish</button>
-  <button id="discordBtn" class="gmonly">💬 Discord</button>
-  <button id="obsBtn" class="gmonly" title="save this map, or the world map, as notes with images in your Obsidian vault">📓 Obsidian</button>
-  <button id="dRoundQuick" class="gmonly" title="post map + log to Discord">📤 Round</button>
   <input id="file" type="file" accept=".json" style="display:none">
   <input id="imgfile" type="file" accept="image/*" style="display:none">
   <input id="mapimgfile" type="file" accept="image/*" style="display:none">
@@ -324,24 +337,15 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
       <small class="hint">click intersection; drag for cone/line direction</small>
     </div>
     <span class="gmonly" style="display:contents">
-    <button class="tool" data-t="paint">🖌 Paint <small class="hint">B</small></button>
-    <button class="tool" data-t="rect">▭ Rectangle <small class="hint">R</small></button>
-    <button class="tool" data-t="fill">🪣 Fill <small class="hint">G</small></button>
-    <button class="tool" data-t="fog">☁ Fog <small class="hint">F</small></button>
-    <button class="tool" data-t="unfog">☀ Unfog <small class="hint">U</small></button>
-    <label class="ck" title="PC tokens reveal fog within their vision radius when they move"><input id="autoFog" type="checkbox"> auto-reveal (PC vision)</label>
-    <button id="revealNow" class="ib" title="reveal fog around all PCs now">👁 Reveal from PCs</button>
-    <label class="ck" title="illumination outside any drawn room (rooms can override it)"><span class="stat">Ambient</span><select id="ambLight" style="flex:1"><option value="bright">bright</option><option value="dim">dim</option><option value="dark">dark</option></select></label>
-    <label class="ck" title="how light the fog looks in the player view and PNG export (always opaque, so unexplored terrain stays hidden)"><span class="stat">Fog</span><input id="fogL" type="range" min="8" max="60" step="2" style="flex:1;min-width:0"></label>
-    <div id="flBar" class="gmonly" style="display:none;flex-direction:column;gap:4px;padding:4px 0"></div>
-    <button class="tool" data-t="room">🏠 Room <small class="hint">O</small></button>
-    <div id="roomopts" style="display:none">
-      <select id="roomSel"></select>
-      <select id="roomLight" title="illumination of the selected room — drives auto-reveal"><option value="">light: ambient</option><option value="bright">light: bright</option><option value="dim">light: dim</option><option value="dark">light: dark</option></select>
-      <input id="roomMods" type="text" placeholder="modifiers: Jump +2; Climb -2" title="shown to players while the party is in this room; separate with ;">
-      <label class="ck"><input id="roomErase" type="checkbox"> clear cells</label>
-      <small class="hint">drag rectangles to assign cells to the room</small>
+    <button class="tool" data-t="label">🔤 Label <small class="hint">T</small></button>
+    <button class="tool" data-t="stamp">♟ Stamp <small class="hint">S</small></button>
+    <div id="stampopts" style="display:none;flex-direction:column;gap:4px">
+      <input id="stLetter" type="text" maxlength="2" placeholder="letter (G)">
+      <input id="stColor" type="color" value="#8e44ad" style="width:100%;height:26px;padding:0;border:1px solid var(--b);background:none;border-radius:4px">
+      <select id="stSize"><option value="1">M</option><option value="2">L</option><option value="3">H</option><option value="4">G</option></select>
+      <small class="hint">click map to stamp; remove with Erase</small>
     </div>
+    <button class="tool" data-t="erase">⌫ Erase <small class="hint">E</small></button>
     <button class="tool" data-t="zone">🗺 Area <small class="hint">Z</small></button>
     <div id="zoneopts" style="display:none">
       <select id="zoneSel"></select>
@@ -358,33 +362,31 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
       <input id="tDmg" type="text" placeholder="2d6 fire">
       <small class="hint">click a square or drag an area; edit later in the Traps panel</small>
     </div>
-    <button class="tool" data-t="label">🔤 Label <small class="hint">T</small></button>
-    <button class="tool" data-t="erase">⌫ Erase <small class="hint">E</small></button>
-    <button class="tool" data-t="stamp">♟ Stamp <small class="hint">S</small></button>
-    <div id="stampopts" style="display:none;flex-direction:column;gap:4px">
-      <input id="stLetter" type="text" maxlength="2" placeholder="letter (G)">
-      <input id="stColor" type="color" value="#8e44ad" style="width:100%;height:26px;padding:0;border:1px solid var(--b);background:none;border-radius:4px">
-      <select id="stSize"><option value="1">M</option><option value="2">L</option><option value="3">H</option><option value="4">G</option></select>
-      <small class="hint">click map to stamp; remove with Erase</small>
+
+    <h4>Fog &amp; light</h4>
+    <div class="trow2"><button class="tool" data-t="fog" title="paint fog (F)">☁ Fog</button><button class="tool" data-t="unfog" title="clear fog (U)">☀ Unfog</button></div>
+    <div class="trow2"><button class="tool" data-t="rect" title="drag a rectangle of fog or clear fog (R)">▭ Rect</button><select id="rectMode" title="what the rectangle does"><option value="fog">fog</option><option value="unfog">clear</option></select></div>
+    <label class="ck"><span class="stat">Brush</span><select id="brush" title="fog / erase this many squares at once" style="flex:1"><option value="1">1×1</option><option value="2">2×2</option><option value="3">3×3</option><option value="5">5×5</option></select></label>
+    <label class="ck" title="PC tokens reveal fog within their vision radius when they move; walls and closed doors from the drawing tool block sight"><input id="autoFog" type="checkbox"> auto-reveal (PC vision)</label>
+    <button id="revealNow" class="ib" title="reveal fog around all PCs now">👁 Reveal from PCs</button>
+    <label class="ck" title="illumination outside any room (rooms can override it)"><span class="stat">Ambient</span><select id="ambLight" style="flex:1"><option value="bright">bright</option><option value="dim">dim</option><option value="dark">dark</option></select></label>
+    <label class="ck" title="how light the fog looks in the player view and PNG export (always opaque, so unexplored areas stay hidden)"><span class="stat">Fog</span><input id="fogL" type="range" min="8" max="60" step="2" style="flex:1;min-width:0"></label>
+    <label class="ck" title="show the walls and doors that block sight (GM only); click a door with Move to open or close it"><input id="showWalls" type="checkbox"> show walls</label>
+    <div id="sightInfo" class="hint" style="font-size:11px"></div>
+
+    <h4 id="flHead">Floors</h4>
+    <div id="flBar" style="display:none;flex-direction:column;gap:4px;padding:2px 0"></div>
+
+    <h4>Rooms</h4>
+    <select id="roomSel" title="the room you draw into and edit"></select>
+    <div class="trow2"><button id="roomAdd" class="ib" title="add a room and select it">＋ room</button><button id="roomOverview" class="ib" title="overview notes for the whole map">📖 Overview</button></div>
+    <div id="roomopts">
+      <div class="trow2"><button class="tool" data-t="room" title="drag rectangles to add squares to the selected room (O)">▭ Rect</button><button class="tool" data-t="roompoly" title="click corners on the grid; click the first corner, double-click or press Enter to close (K)">⬠ Polygon</button></div>
+      <label class="ck"><input id="roomErase" type="checkbox"> clear squares</label>
+      <select id="roomLight" title="illumination of the selected room — drives auto-reveal"><option value="">light: ambient</option><option value="bright">light: bright</option><option value="dim">light: dim</option><option value="dark">light: dark</option></select>
+      <input id="roomMods" type="text" placeholder="modifiers: Jump +2; Climb -2" title="shown to players while the party is in this room; separate with ;">
+      <button id="roomNotes" class="ib">📖 Room notes</button>
     </div>
-    <div style="display:flex;gap:4px;align-items:center;margin-top:4px">
-      <span class="stat">Brush</span><select id="brush" title="paint / fog / erase this many squares at once"><option value="1">1×1</option><option value="2">2×2</option><option value="3">3×3</option><option value="5">5×5</option></select>
-    </div>
-    <div style="display:flex;gap:4px;align-items:center">
-      <span class="stat">▭ fills</span><select id="rectMode" title="what the Rectangle tool applies"><option value="terrain">terrain</option><option value="fog">fog</option><option value="unfog">clear fog</option></select>
-    </div>
-    <h4>Terrain palette</h4>
-    <div id="pal"></div>
-    <div id="paledit">
-      <input id="palColor" type="color">
-      <input id="palName" type="text" placeholder="terrain name">
-      <label class="ck" title="cells of this terrain block line of sight for auto-reveal"><input id="palLos" type="checkbox"> blocks sight</label>
-      <label class="ck" title="how solid this swatch paints over a background image"><span class="stat">over bg</span><input id="palOp" type="range" min="15" max="100" step="5" style="flex:1"><span id="palOpV" class="stat">55%</span></label>
-      <button id="palAdd" class="ib">+ add swatch</button>
-      <button id="palDel" class="ib">− remove swatch</button>
-    </div>
-    <h4>Legend</h4>
-    <div id="legend" style="font-size:11px"></div>
     </span>
   </div>
   <div id="cwrap">
@@ -501,12 +503,12 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
     <input id="icols" class="num" type="number" min="2" max="200" value="40">×<input id="irows" class="num" type="number" min="2" max="200" value="24">
     <small class="hint">drag the ◉ corners onto the map's grid corners</small>
     <span style="flex:1"></span>
-    <button id="iTerrain">Convert to terrain</button><button id="iBg">Use as background</button><button id="iClose">✕</button>
+    <button id="iBg">Use as background</button><button id="iClose">✕</button>
   </header>
   <div id="icwrap"><canvas id="icv"></canvas></div>
 </div></div>
 <div id="nmodal" class="modal"><div class="mbox" style="width:1120px;height:88vh">
-  <header><b>📖 Encounter</b>
+  <header><b>🏠 Rooms &amp; notes</b>
     <button id="nLoad" class="ib">Upload .md</button><button id="nSaveMd" class="ib">Download .md</button>
     <button id="nRooms" class="ib" title="split '# Room N — name' sections into rooms">Extract rooms</button>
     <button id="nBes" class="ib" title="file every stat line as a reusable bestiary entry">→ bestiary</button>
@@ -658,8 +660,7 @@ function hookFor(c){const r=campRec(c);return(r&&r.webhook)||''}
 function curHook(){return st.campaign?hookFor(st.campaign):(settings.webhook||'')}
 function freshState(){return{
   v:8,fileId:null,campaign:'',pubId:null,pubAt:0,title:'New Encounter',cols:40,rows:24,cs:28,autoFog:true,ambient:'bright',fogL:32,floors:null,fl:0,pf:null,
-  palette:[{c:'#7d6608',n:'rock',los:true},{c:'#aed6f1',n:'water'},{c:'#cacfd2',n:'open deck'},{c:'#1b2631',n:'wall',los:true},{c:'#f4f6f7',n:'floor'}],
-  terrain:Array(40*24).fill(0),fog:Array(40*24).fill(0),roomMap:Array(40*24).fill(0),rooms:[],
+  walls:[],doors:[],fog:Array(40*24).fill(0),roomMap:Array(40*24).fill(0),rooms:[],
   zones:[],traps:[],focus:0,followParty:true,share:null,
   tokens:[],labels:[],round:1,turnId:null,bgImg:null,log:[],logMark:0,notes:''
 }}
@@ -667,7 +668,7 @@ function log(s){(st.log=st.log||[]).push(s);if(st.log.length>800){st.log.shift()
 let lib=[],files={},draft=[];
 let ui={tool:'select',pal:1,mode:'gm',placing:null,drag:null,measure:null,rect:null,painting:false,imgTarget:null,sel:null,aoe:null,open:new Set(),col:new Set(),max:null,grp:new Set()};
 let saveT=null;
-function touch(){updateRoomsSeen();draw();renderSide();renderLog();renderFloorBar();clearTimeout(saveT);saveT=setTimeout(()=>{{const o=JSON.parse(JSON.stringify(st));if(ui.gmCs!=null)o.cs=ui.gmCs;idb.set('state',o)}},600)}
+function touch(){updateRoomsSeen();draw();renderSide();renderLog();renderFloorBar();renderSightInfo();renderRoomOpts();clearTimeout(saveT);saveT=setTimeout(()=>{{const o=JSON.parse(JSON.stringify(st));if(ui.gmCs!=null)o.cs=ui.gmCs;idb.set('state',o)}},600)}
 function msg(t){const m=$('#msg');m.textContent=t;m.style.opacity=1;clearTimeout(m._t);m._t=setTimeout(()=>m.style.opacity=0,2600)}
 function colName(i){let s='';i++;while(i>0){i--;s=String.fromCharCode(65+i%26)+s;i=Math.floor(i/26)}return s}
 function idx(x,y){return y*st.cols+x}
@@ -764,11 +765,17 @@ function newRoom(n,name,notes){const r={n:n||nextRoomN(),name:name||'',notes:not
 function roomCells(n){const out=[];for(let y=0;y<st.rows;y++)for(let x=0;x<st.cols;x++)if(st.roomMap[idx(x,y)]===n)out.push([x,y]);return out}
 function roomOfToken(t){return t.x>=0?st.roomMap[idx(t.x,t.y)]:0}
 function updateRoomsSeen(){if(!st.rooms)return;for(const t of T()){if(!t.pc||t.mk||t.x<0)continue;const n=roomOfToken(t),r=n&&roomByN(n);if(r&&!r.seen){r.seen=true;log('R'+st.round+': party enters '+roomLabel(r))}}}
-function renderRoomOpts(){for(const id of ['#roomSel','#bRoom']){const sel=$(id);if(!sel)continue;const cur=sel.value;
-  sel.innerHTML=(id==='#roomSel'?'<option value="new">＋ new room</option>':'<option value="0">no room</option>')+(st.rooms||[]).map(r=>'<option value="'+r.n+'">'+r.n+' · '+esc(roomLabel(r))+'</option>').join('');
-  if([...sel.options].some(o=>o.value===cur))sel.value=cur}syncRoomLight()}
+function renderRoomOpts(){const cnt={};for(const v of st.roomMap||[])if(v)cnt[v]=(cnt[v]||0)+1;
+  for(const id of ['#roomSel','#bRoom']){const sel=$(id);if(!sel)continue;const cur=sel.value;
+  sel.innerHTML=id==='#roomSel'?(st.rooms.length?st.rooms.map(r=>'<option value="'+r.n+'">'+r.n+' · '+esc(roomLabel(r))+(r.seen?'':' ●')+(cnt[r.n]?'':' (not drawn here)')+'</option>').join(''):'<option value="">— no rooms yet —</option>')
+    :'<option value="0">no room</option>'+(st.rooms||[]).map(r=>'<option value="'+r.n+'">'+r.n+' · '+esc(roomLabel(r))+'</option>').join('');
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;else if(id==='#roomSel'&&st.rooms.length)sel.value=String(st.rooms[0].n)}syncRoomLight()}
+function renderRoomList(){} // rooms are listed in the #roomSel dropdown
+$('#roomAdd').onclick=()=>{pushUndo();const r=newRoom();renderRoomOpts();$('#roomSel').value=String(r.n);syncRoomLight();setTool('room');touch();msg(roomLabel(r)+' added — draw it with ▭ Rect or ⬠ Polygon')};
+$('#roomOverview').onclick=()=>openNotes(0);
+$('#roomNotes').onclick=()=>{const v=$('#roomSel').value;openNotes(v&&v!=='new'?+v:0)};
 function syncRoomLight(){const s=$('#roomSel'),l=$('#roomLight');if(!s||!l)return;const r=s.value&&s.value!=='new'?roomByN(+s.value):null;l.disabled=!r;l.value=(r&&r.light)||'';const mi=$('#roomMods');if(mi){mi.disabled=!r;mi.value=(r&&r.mods)||''}}
-$('#roomSel').onchange=syncRoomLight;
+$('#roomSel').onchange=()=>{syncRoomLight();if(!['room','roompoly'].includes(ui.tool))setTool('room')};
 function setRoomLight(r,v){pushUndo();if(v)r.light=v;else delete r.light;if(st.autoFog)revealAll();touch()}
 $('#roomLight').onchange=e=>{const r=roomByN(+$('#roomSel').value);if(r)setRoomLight(r,e.target.value)};
 $('#ambLight').onchange=e=>{pushUndo();st.ambient=e.target.value;if(st.autoFog)revealAll();touch()};
@@ -781,12 +788,23 @@ function renderVis(){const ts=visPCs(),m=ts.length&&ts.every(t=>(t.vmode||'norma
 document.querySelectorAll('.pvis').forEach(b=>b.onclick=()=>{const ts=visPCs();if(!ts.length){msg('no PC tokens on the map');return}
   pushUndo();let n=0;for(const t of ts){t.vmode=b.dataset.v;if(st.autoFog)n+=revealFrom(t)}touch();
   msg((ts.length===1?ts[0].name:'All PCs')+': '+b.textContent.replace(/^\S+\s/,'')+(n?' · '+n+' cells revealed':''))});
-function assignRoom(r){let n=0;if(!$('#roomErase').checked){const v=$('#roomSel').value;if(v==='new'){n=newRoom().n;renderRoomOpts();$('#roomSel').value=n}else n=+v}
-  for(let y=r.y1;y<=r.y2;y++)for(let x=r.x1;x<=r.x2;x++)st.roomMap[idx(x,y)]=n}
+function roomTarget(){if($('#roomErase').checked)return 0;const v=$('#roomSel').value;if(!v||v==='new'){const n=newRoom().n;renderRoomOpts();$('#roomSel').value=n;renderRoomOpts();return n}return +v}
+function assignRoom(r){const n=roomTarget();for(let y=r.y1;y<=r.y2;y++)for(let x=r.x1;x<=r.x2;x++)st.roomMap[idx(x,y)]=n}
+// polygon rooms: corners snap to grid intersections; every square whose centre is inside joins the room
+function inPoly(px,py,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)c=!c}return c}
+function polyClick(gx,gy){gx=Math.max(0,Math.min(st.cols,gx));gy=Math.max(0,Math.min(st.rows,gy));const P=ui.poly||(ui.poly={pts:[],hover:null});
+  if(P.pts.length>=3&&gx===P.pts[0][0]&&gy===P.pts[0][1])return polyClose();
+  const last=P.pts[P.pts.length-1];if(!last||last[0]!==gx||last[1]!==gy)P.pts.push([gx,gy]);draw()}
+function polyClose(){const P=ui.poly;ui.poly=null;if(!P||P.pts.length<3){draw();return msg('a room polygon needs at least three corners')}
+  pushUndo();const n=roomTarget();let k=0;for(let y=0;y<st.rows;y++)for(let x=0;x<st.cols;x++)if(inPoly(x+.5,y+.5,P.pts)){st.roomMap[idx(x,y)]=n;k++}
+  touch();msg(k?(n?k+' squares added to '+roomLabel(roomByN(n)):k+' squares cleared'):'no square centres inside that polygon')}
+function drawPolyDraft(ctx,cs){const P=ui.poly;if(!P||!P.pts.length||ui.tool!=='roompoly')return;const pts=P.pts.concat(P.hover?[P.hover]:[]);
+  ctx.save();ctx.strokeStyle='#ff9f43';ctx.fillStyle='rgba(255,159,67,.15)';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(M+x*cs,M+y*cs):ctx.moveTo(M+x*cs,M+y*cs));ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ff9f43';for(const[x,y]of P.pts){ctx.beginPath();ctx.arc(M+x*cs,M+y*cs,4,0,7);ctx.fill()}ctx.restore()}
 function deployRoom(n){const cells=roomCells(n);if(!cells.length){msg('room has no cells yet — draw it with the Room tool');return 0}
   const occ=new Set();for(const t of T())if(t.x>=0)for(let dy=0;dy<t.size;dy++)for(let dx=0;dx<t.size;dx++)occ.add((t.x+dx)+','+(t.y+dy));
   const inRoom=new Set(cells.map(c=>c.join(',')));
-  const free=(x,y,s)=>{for(let dy=0;dy<s;dy++)for(let dx=0;dx<s;dx++){const k=(x+dx)+','+(y+dy);if(!inRoom.has(k)||occ.has(k)||blocksLos(x+dx,y+dy))return false}return true};
+  const free=(x,y,s)=>{for(let dy=0;dy<s;dy++)for(let dx=0;dx<s;dx++){const k=(x+dx)+','+(y+dy);if(!inRoom.has(k)||occ.has(k))return false}return true};
   const shuffled=cells.slice().sort(()=>Math.random()-.5);let placed=0;
   for(const t of st.tokens){if(t.room!==n||t.x>=0||t.mk)continue;const c=shuffled.find(([x,y])=>free(x,y,t.size));if(!c)continue;
     t.x=c[0];t.y=c[1];if(st.floors)t.fl=flId();for(let dy=0;dy<t.size;dy++)for(let dx=0;dx<t.size;dx++)occ.add((t.x+dx)+','+(t.y+dy));placed++}
@@ -860,7 +878,7 @@ function restoreSnap(s){const b=JSON.parse(s.j);b.bgImg=s.bg;if(b.floors&&s.fbg)
 
 // ---------- floors: one map, several levels (see the coordination spec) ----------
 // The active floor's data lives in the usual st fields; the other floors sit in st.floors[i] and are swapped in on switch.
-const FL_KEYS=['bgImg','terrain','fog','roomMap','labels','zones','traps'];
+const FL_KEYS=['bgImg','walls','doors','fog','roomMap','labels','zones','traps'];
 function flId(){return st.floors?st.floors[st.fl].id:null}
 function flIdx(t){if(!st.floors)return 0;const i=st.floors.findIndex(f=>f.id===t.fl);return i<0?0:i}
 function onFl(t){return!st.floors||flIdx(t)===st.fl}
@@ -871,12 +889,12 @@ function pfIdx(){if(!st.floors)return 0;const k=st.floors.findIndex(f=>f.id===st
 function onShownFloor(fn){if(!st.floors)return fn();const prev=st.fl,pi=pfIdx();if(pi===prev)return fn();swapFloor(pi);try{return fn()}finally{swapFloor(prev);draw()}}
 function flEnsure(){if(st.floors)return;st.floors=[{id:'f1',name:'Floor 1'}];st.fl=0;st.tokens.forEach(t=>{t.fl='f1'})}
 function flNewId(){let n=st.floors.length+1;while(st.floors.some(f=>f.id==='f'+n))n++;return'f'+n}
-function flAdd(name,bg){flEnsure();const n=st.cols*st.rows;st.floors.push({id:flNewId(),name:name,bgImg:bg||null,terrain:Array(n).fill(0),fog:Array(n).fill(0),roomMap:Array(n).fill(0),labels:[],zones:[],traps:[]})}
+function flAdd(name,bg){flEnsure();const n=st.cols*st.rows;st.floors.push({id:flNewId(),name:name,bgImg:bg||null,walls:[],doors:[],fog:Array(n).fill(0),roomMap:Array(n).fill(0),labels:[],zones:[],traps:[]})}
 function moveTokFloor(t,d){if(!st.floors)return;const i=flIdx(t)+d;if(i<0||i>=st.floors.length)return msg('no floor '+(d>0?'above':'below'));pushUndo();t.fl=st.floors[i].id;log('R'+st.round+': '+t.name+' goes '+(d>0?'up':'down')+' to '+st.floors[i].name);if(ui.sel===t.id&&t.x>=0)swapFloor(i);touch();msg(t.name+' → '+st.floors[i].name)}
 function drawGhosts(ctx,PL,cs){if(PL||!st.floors||ui.ghost===false)return;
   for(const t of st.tokens){if(t.x<0||t.mk||onFl(t)||Math.abs(flIdx(t)-st.fl)!==1)continue;const s=t.size*cs,cx=M+t.x*cs+s/2,cy=M+t.y*cs+s/2,r=s/2-3;
     ctx.save();ctx.globalAlpha=.3;ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle=t.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=lum(t.color)>.55?'#111':'#fff';ctx.font='bold '+Math.max(10,s*.4)+'px system-ui';ctx.fillText(t.letter,cx,cy);ctx.restore()}}
-function renderFloorBar(){const B=$('#flBar');if(!B)return;if(!st.floors){B.style.display='none';return}B.style.display='flex';
+function renderFloorBar(){const B=$('#flBar');if(!B)return;$('#flHead').style.display=st.floors?'':'none';if(!st.floors){B.style.display='none';return}B.style.display='flex';
   const cnt=i=>st.tokens.filter(t=>!t.mk&&t.x>=0&&flIdx(t)===i).length;
   B.innerHTML='<span class="stat">Floors (top = highest)</span>'+st.floors.map((f,i)=>[f,i]).reverse().map(([f,i])=>'<button class="ib" data-fi="'+i+'" style="text-align:left;'+(i===st.fl?'background:#3b6ea8;color:#fff':'')+'">'+esc(f.name)+(cnt(i)?' · '+cnt(i):'')+'</button>').join('')+
    '<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="ib" data-fa="ren" title="rename this floor">✎</button><button class="ib" data-fa="right" title="move this floor up the list">▲</button><button class="ib" data-fa="left" title="move this floor down the list">▼</button><button class="ib" data-fa="del" title="remove this floor">✕</button><button class="ib" data-fa="add" title="add floors from images">＋</button></div>'+
@@ -888,7 +906,7 @@ $('#flBar').onclick=e=>{const b=e.target.closest('button');if(!b||!st.floors)ret
   if(a==='add')return $('#floorfile').click();
   if(a==='ren'){const n=prompt('Floor name',F[i].name);if(n&&n.trim()){pushUndo();F[i].name=n.trim();touch()}return}
   if(a==='left'||a==='right'){const j=i+(a==='left'?-1:1);if(j<0||j>=F.length)return;pushUndo();flStore();[F[i],F[j]]=[F[j],F[i]];st.fl=j;for(const k of FL_KEYS)delete F[j][k];touch();return}
-  if(a==='del'){if(F.length<2)return msg('a map needs at least one floor');if(!confirm('Remove floor "'+F[i].name+'" with its terrain, fog and rooms? Tokens on it move to a neighbouring floor.'))return;pushUndo();
+  if(a==='del'){if(F.length<2)return msg('a map needs at least one floor');if(!confirm('Remove floor "'+F[i].name+'" with its image, fog and rooms? Tokens on it move to a neighbouring floor.'))return;pushUndo();
     const gone=F[i].id,ni=i>0?i-1:1,toId=F[ni].id;st.tokens.forEach(t=>{if(flIdx(t)===i)t.fl=toId});
     swapFloor(ni);F.splice(F.findIndex(f=>f.id===gone),1);st.fl=F.findIndex(f=>f.id===toId);if(st.pf===gone)st.pf=null;
     if(F.length===1){st.floors=null;st.fl=0;st.pf=null;st.tokens.forEach(t=>{delete t.fl})}touch()}};
@@ -910,8 +928,8 @@ $('#floorfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='
   if(!imgs.length)return msg('no floor images found');
   flq.files=imgs;flq.on=true;flq.grid=man&&man.grid&&+man.grid.cols>1&&+man.grid.rows>1?{c:+man.grid.cols,r:+man.grid.rows}:null;
   const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{imp.im=im;imp.sx=im.width*.05;imp.sy=im.height*.05;imp.ex=im.width*.95;imp.ey=im.height*.95;imp.scale=Math.min(1,720/im.width,(window.innerHeight*.55)/im.height);icv.width=im.width*imp.scale;icv.height=im.height*imp.scale;
-    flq.fresh=isPristine()||(!st.floors&&!st.bgImg&&!st.terrain.some(v=>v)&&!st.tokens.length);$('#icols').value=flq.grid?flq.grid.c:st.cols;$('#irows').value=flq.grid?flq.grid.r:st.rows;
-    $('#iTerrain').style.display='none';$('#iBg').textContent='Use as floors ('+imgs.length+')';$('#imodal').style.display='flex';idraw()};im.src=rd.result};rd.readAsDataURL(imgs[0])};
+    flq.fresh=isPristine()||(!st.floors&&!st.bgImg&&!st.tokens.length);$('#icols').value=flq.grid?flq.grid.c:st.cols;$('#irows').value=flq.grid?flq.grid.r:st.rows;
+    $('#iBg').textContent='Use as floors ('+imgs.length+')';$('#imodal').style.display='flex';idraw()};im.src=rd.result};rd.readAsDataURL(imgs[0])};
 async function flApply(){const cols=+$('#icols').value,rows=+$('#irows').value;if(!(cols>1&&rows>1))return;
   if((cols!==st.cols||rows!==st.rows)&&!flq.fresh)return msg('floors share the map\'s grid size ('+st.cols+'×'+st.rows+') — set the same columns and rows');
   const fx=imp.sx/imp.im.width,fy=imp.sy/imp.im.height,fw=(imp.ex-imp.sx)/imp.im.width,fh=(imp.ey-imp.sy)/imp.im.height,out=[];
@@ -921,9 +939,9 @@ async function flApply(){const cols=+$('#icols').value,rows=+$('#irows').value;i
     c.getContext('2d').drawImage(im,im.width*fx,im.height*fy,w,h,0,0,c.width,c.height);out.push({name:flq.names[f.name]||flStem(f.name),bg:c.toDataURL('image/jpeg',.8)})}
   if(!out.length)return;pushUndo();
   if(flq.fresh&&(cols!==st.cols||rows!==st.rows))resetGrid(cols,rows);
-  let first=0;if(flq.fresh&&!st.floors){st.bgImg=out[0].bg;st.terrain=Array(st.cols*st.rows).fill(0);flEnsure();st.floors[0].name=out[0].name;first=1}
+  let first=0;if(flq.fresh&&!st.floors){st.bgImg=out[0].bg;flEnsure();st.floors[0].name=out[0].name;first=1}
   for(let i=first;i<out.length;i++)flAdd(out[i].name,out[i].bg);
-  $('#imodal').style.display='none';closeFloorImport();renderPal();renderZoneOpts();updateBgBtn();touch();msg(out.length+' floor'+(out.length>1?'s':'')+' added')}
+  $('#imodal').style.display='none';closeFloorImport();renderZoneOpts();updateBgBtn();touch();msg(out.length+' floor'+(out.length>1?'s':'')+' added')}
 // a floors file from the Map Drawing tool: the images are inside and the grid is exact, so there is nothing to crop.
 // Loading it again after redrawing replaces the images only; fog, rooms, labels, traps and tokens stay.
 async function flBundleImg(src){const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});if(!im)return null;
@@ -932,8 +950,8 @@ async function flBundleImg(src){const im=await new Promise(res=>{const i=new Ima
 async function flLoadBundle(man){
   const cols=+((man.grid||{}).cols),rows=+((man.grid||{}).rows),list=man.floors.filter(f=>f&&f.src);
   if(!(cols>1&&rows>1))return msg('this floors file has no grid size');
-  const imgs=[];for(const f of list){const bg=await flBundleImg(f.src);if(!bg)return msg('could not read the image of '+(f.name||'a floor'));imgs.push({did:String(f.id||''),name:String(f.name||'Floor '+(imgs.length+1)).slice(0,40),bg})}
-  const same=cols===st.cols&&rows===st.rows,empty=isPristine()||(!st.floors&&!st.bgImg&&!st.terrain.some(v=>v)&&!st.tokens.length);
+  const imgs=[];for(const f of list){const bg=await flBundleImg(f.src);if(!bg)return msg('could not read the image of '+(f.name||'a floor'));imgs.push({did:String(f.id||''),name:String(f.name||'Floor '+(imgs.length+1)).slice(0,40),bg,walls:sightWalls(f.walls),doors:sightDoors(f.doors)})}
+  const same=cols===st.cols&&rows===st.rows,empty=isPristine()||(!st.floors&&!st.bgImg&&!st.tokens.length);
   let mode=st.floors&&same?'update':empty?'fresh':same?'here':'new';
   if(mode==='here'&&!confirm('Add '+imgs.length+' floor'+(imgs.length>1?'s':'')+' from \u201c'+(man.name||'the drawing')+'\u201d to this map?\nThis map becomes \u201c'+imgs[0].name+'\u201d: its image is replaced, its fog, rooms and tokens stay.\n\nCancel, then 🗂 Maps \u2192 New map, to load them into a fresh map instead.'))return;
   if(mode==='new'){if(!confirm('These floors are '+cols+'\u00d7'+rows+' squares and this map is '+st.cols+'\u00d7'+st.rows+'. Start a new map with them?'))return;if(!autosaveCurrent())return;
@@ -941,18 +959,18 @@ async function flLoadBundle(man){
   else pushUndo();
   let upd=0,add=0;
   if(mode==='fresh'){if(cols!==st.cols||rows!==st.rows)resetGrid(cols,rows);
-    st.bgImg=imgs[0].bg;st.terrain=Array(cols*rows).fill(0);
-    if(imgs.length>1){flEnsure();Object.assign(st.floors[0],{name:imgs[0].name,did:imgs[0].did});for(const g of imgs.slice(1)){flAdd(g.name,g.bg);st.floors[st.floors.length-1].did=g.did}}
+    st.bgImg=imgs[0].bg;st.walls=imgs[0].walls;st.doors=imgs[0].doors;
+    if(imgs.length>1){flEnsure();Object.assign(st.floors[0],{name:imgs[0].name,did:imgs[0].did});for(const g of imgs.slice(1)){flAdd(g.name,g.bg);Object.assign(st.floors[st.floors.length-1],{did:g.did,walls:g.walls,doors:g.doors})}}
     if(man.name&&(!st.title||st.title==='New Encounter'))st.title=man.name;add=imgs.length}
-  else if(imgs.length===1&&!st.floors){st.bgImg=imgs[0].bg;upd=1}
+  else if(imgs.length===1&&!st.floors){st.bgImg=imgs[0].bg;st.walls=imgs[0].walls;st.doors=keepDoors(st.doors,imgs[0].doors);upd=1}
   else{const wasSingle=!st.floors;flEnsure();flStore();const F=st.floors,cur=F[st.fl].id,match=[];
     for(const g of imgs){let f=F.find(x=>!match.includes(x)&&g.did&&x.did===g.did)||F.find(x=>!match.includes(x)&&x.name===g.name&&!imgs.some(h=>h!==g&&h.did&&h.did===x.did))||(wasSingle&&!match.length?F[0]:null);
-      if(f){f.bgImg=g.bg;f.did=g.did;if(wasSingle&&f===F[0])f.name=g.name;upd++}else{flAdd(g.name,g.bg);f=F[F.length-1];f.did=g.did;add++}match.push(f)}
+      if(f){f.bgImg=g.bg;f.did=g.did;f.walls=g.walls;f.doors=keepDoors(f.doors,g.doors);if(wasSingle&&f===F[0])f.name=g.name;upd++}else{flAdd(g.name,g.bg);f=F[F.length-1];Object.assign(f,{did:g.did,walls:g.walls,doors:g.doors});add++}match.push(f)}
     if(match.length===F.length)st.floors=match; // every floor came from the drawing: follow its order, lowest first
     st.fl=st.floors.findIndex(f=>f.id===cur);const a=st.floors[st.fl];for(const k of FL_KEYS){st[k]=a[k];delete a[k]}}
-  $('#title').value=st.title;renderPal();renderZoneOpts();updateBgBtn();touch();
+  $('#title').value=st.title;renderZoneOpts();updateBgBtn();if(st.autoFog)revealAll();touch();
   msg((man.name?man.name+': ':'')+(add?add+' floor'+(add>1?'s':'')+' added':'')+(add&&upd?', ':'')+(upd?upd+' updated (fog, rooms and tokens kept)':''))}
-function closeFloorImport(){flq.on=false;flq.files=[];$('#iTerrain').style.display='';$('#iBg').textContent='Use as background'}
+function closeFloorImport(){flq.on=false;flq.files=[];$('#iBg').textContent='Use as background'}
 $('#iClose').addEventListener('click',()=>{if(flq.on)closeFloorImport()});
 $('#imodal').addEventListener('click',e=>{if(e.target.id==='imodal'&&flq.on)closeFloorImport()});
 
@@ -979,14 +997,35 @@ function cellLight(x,y){const n=st.roomMap[idx(x,y)],r=n?roomByN(n):null;return(
 // how far (in squares) a PC sees a cell of the given light, by vision type
 //  normal: bright = full, dim = half, dark = nothing | low-light: bright+dim = full, dark = nothing | darkvision: like normal in bright/dim, dark = DV range
 function visReach(m,light,v,dv){if(light==='bright')return v;if(light==='dim')return m==='lowlight'?v:Math.floor(v/2);return m==='darkvision'?dv:0}
-function blocksLos(x,y){const ti=st.terrain[idx(x,y)];if(st.bgImg&&ti===0)return false;const p=st.palette[ti];return!!(p&&p.los)}
-function losClear(x0,y0,x1,y1){let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx+dy,x=x0,y=y0;
-  while(!(x===x1&&y===y1)){const e2=2*err;if(e2>=dy){err+=dy;x+=sx}if(e2<=dx){err+=dx;y+=sy}if(x===x1&&y===y1)break;if(blocksLos(x,y))return false}return true}
-function revealFrom(t){const v=Math.floor((t.vision||0)/5);if(v<=0||t.x<0)return 0;
+// ---------- sight: walls and doors come from the Map Drawing tool (squares; 0,0 is the map's top-left corner) ----------
+const num=v=>Number.isFinite(+v)?+v:0;
+function sightWalls(a){return Array.isArray(a)?a.filter(w=>Array.isArray(w)&&w.length>=4).map(w=>[num(w[0]),num(w[1]),num(w[2]),num(w[3])]):[]}
+function sightDoors(a){return Array.isArray(a)?a.filter(d=>d&&typeof d==='object').map(d=>({x1:num(d.x1),y1:num(d.y1),x2:num(d.x2),y2:num(d.y2),type:String(d.type||'door'),open:!!d.open})):[]}
+// a redrawn floor keeps each door's open/closed state when the door is still in the same place
+function keepDoors(old,nw){const mid=d=>[(d.x1+d.x2)/2,(d.y1+d.y2)/2];for(const d of nw){const[a,b]=mid(d),o=(old||[]).find(k=>{const[c,e]=mid(k);return Math.hypot(a-c,b-e)<.05});if(o)d.open=o.open}return nw}
+function sightSegs(){const out=(st.walls||[]).slice();for(const d of st.doors||[])if(!d.open)out.push([d.x1,d.y1,d.x2,d.y2]);return out}
+function segCross(ax,ay,bx,by,s){const rx=bx-ax,ry=by-ay,qx=s[2]-s[0],qy=s[3]-s[1],den=rx*qy-ry*qx;if(Math.abs(den)<1e-9)return false;
+  const t=((s[0]-ax)*qy-(s[1]-ay)*qx)/den,u=((s[0]-ax)*ry-(s[1]-ay)*rx)/den;return t>1e-6&&t<1-1e-6&&u>=-1e-6&&u<=1+1e-6}
+// a square is seen when a line from the viewer's centre reaches its centre or one of its corners (inset) without crossing a wall or closed door
+function losClear(x0,y0,x1,y1,segs){segs=segs||sightSegs();if(!segs.length)return true;const ax=x0+.5,ay=y0+.5;
+  const near=segs.filter(s=>Math.max(s[0],s[2])>=Math.min(ax,x1)-.01&&Math.min(s[0],s[2])<=Math.max(ax,x1+1)+.01&&Math.max(s[1],s[3])>=Math.min(ay,y1)-.01&&Math.min(s[1],s[3])<=Math.max(ay,y1+1)+.01);
+  if(!near.length)return true;
+  for(const[px,py]of[[.5,.5],[.15,.15],[.85,.15],[.15,.85],[.85,.85]]){const bx=x1+px,by=y1+py;if(!near.some(s=>segCross(ax,ay,bx,by,s)))return true}return false}
+function doorAt(fx,fy){let best=null,bd=.32;for(const d of st.doors||[]){const vx=d.x2-d.x1,vy=d.y2-d.y1,L=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((fx-d.x1)*vx+(fy-d.y1)*vy)/L)),dd=Math.hypot(fx-d.x1-vx*t,fy-d.y1-vy*t);if(dd<bd){bd=dd;best=d}}return best}
+function toggleDoor(d){pushUndo();d.open=!d.open;log('R'+st.round+': '+(d.type==='secret'?'secret door':d.type==='double'?'double door':'door')+' '+(d.open?'opened':'closed'));if(d.open&&st.autoFog)revealAll();touch();msg((d.open?'opened':'closed')+' the '+(d.type==='secret'?'secret door':'door'))}
+function drawSight(ctx,PL,cs){if(PL||ui.snap)return;const ds=st.doors||[];
+  if(ui.showWalls&&(st.walls||[]).length){ctx.save();ctx.strokeStyle='rgba(47,208,255,.85)';ctx.lineWidth=2;ctx.beginPath();for(const w of st.walls){ctx.moveTo(M+w[0]*cs,M+w[1]*cs);ctx.lineTo(M+w[2]*cs,M+w[3]*cs)}ctx.stroke();ctx.restore()}
+  for(const d of ds){const ax=M+d.x1*cs,ay=M+d.y1*cs,bx=M+d.x2*cs,by=M+d.y2*cs;ctx.save();ctx.lineCap='round';
+    ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=Math.max(5,cs*.22);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+    ctx.strokeStyle=d.open?'#7fd6a2':(d.type==='secret'?'#c084fc':'#ff9f43');ctx.lineWidth=Math.max(3,cs*.13);if(d.open)ctx.setLineDash([cs*.12,cs*.12]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();ctx.restore()}}
+function renderSightInfo(){const el=$('#sightInfo');if(!el)return;const w=(st.walls||[]).length,d=(st.doors||[]).length,o=(st.doors||[]).filter(k=>k.open).length;
+  el.textContent=w||d?w+' wall pieces · '+d+' door'+(d===1?'':'s')+(d?' ('+o+' open)':'')+' — click a door with Move to open or close it':''}
+$('#showWalls').onchange=e=>{ui.showWalls=e.target.checked;draw()};
+function revealFrom(t){const v=Math.floor((t.vision||0)/5);if(v<=0||t.x<0)return 0;const segs=sightSegs();
   const m=t.vmode||'normal',dv=m==='darkvision'?Math.floor((t.dv==null?60:t.dv)/5):0,R=Math.max(v,dv),c=Math.floor((t.size-1)/2),ox=t.x+c,oy=t.y+c;let n=0;
   for(let y=t.y;y<t.y+t.size;y++)for(let x=t.x;x<t.x+t.size;x++)if(inGrid(x,y)&&st.fog[idx(x,y)]){st.fog[idx(x,y)]=0;n++} // always see your own square
   for(let y=oy-R;y<=oy+R;y++)for(let x=ox-R;x<=ox+R;x++){if(!inGrid(x,y)||!st.fog[idx(x,y)])continue;const d=dist35(x-ox,y-oy);
-    if(d>R||d>visReach(m,cellLight(x,y),v,dv)||!losClear(ox,oy,x,y))continue;st.fog[idx(x,y)]=0;n++}return n}
+    if(d>R||d>visReach(m,cellLight(x,y),v,dv)||!losClear(ox,oy,x,y,segs))continue;st.fog[idx(x,y)]=0;n++}return n}
 function revealAll(){let n=0;for(const t of T())if(t.pc&&!t.mk)n+=revealFrom(t);return n}
 function autoReveal(t){if(st.autoFog&&t.pc&&!t.mk)revealFrom(t)}
 $('#autoFog').onchange=e=>{st.autoFog=e.target.checked;if(st.autoFog){pushUndo();revealAll()}touch()};
@@ -1031,9 +1070,7 @@ function draw(){
   ctx.fillStyle='#0d0e12';ctx.fillRect(V.x0*cs,V.y0*cs,cv.width,cv.height);
   if(st.bgImg){const im=getImg(st.bgImg);if(im.complete&&im.naturalWidth)ctx.drawImage(im,M,M,st.cols*cs,st.rows*cs)}
   const X0=V.x0,Y0=V.y0,X1=Math.min(st.cols-1,V.x0+V.c-1),Y1=Math.min(st.rows-1,V.y0+V.r-1);
-  for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const ti=st.terrain[idx(x,y)];
-    if(st.bgImg){if(ti>0){const p=st.palette[ti]||st.palette[0];ctx.globalAlpha=(p.op==null?.55:p.op);ctx.fillStyle=p.c;ctx.fillRect(M+x*cs,M+y*cs,cs,cs);ctx.globalAlpha=1}}
-    else{const p=st.palette[ti]||st.palette[0];ctx.fillStyle=p.c;ctx.fillRect(M+x*cs,M+y*cs,cs,cs)}}
+  if(!st.bgImg){ctx.fillStyle='#262a31';ctx.fillRect(M,M,st.cols*cs,st.rows*cs)}
   if(!PL&&st.rooms.length){const tags={};
     for(let y=0;y<st.rows;y++)for(let x=0;x<st.cols;x++){const n=st.roomMap[idx(x,y)];if(!n)continue;
       ctx.fillStyle=roomHue(n);ctx.globalAlpha=.13;ctx.fillRect(M+x*cs,M+y*cs,cs,cs);ctx.globalAlpha=1;ctx.strokeStyle=roomHue(n);ctx.lineWidth=2;ctx.beginPath();
@@ -1049,7 +1086,7 @@ function draw(){
       for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const n=st.roomMap[idx(x,y)],L=n?(rl[n]||amb):amb;if(L==='bright')continue;
         ctx.fillStyle=L==='dark'?'rgba(6,8,28,.52)':'rgba(6,8,28,.26)';ctx.fillRect(M+x*cs,M+y*cs,cs,cs)}}}
   drawCarriedLights(ctx,PL,cs);
-  ctx.strokeStyle=st.bgImg?'rgba(255,255,255,.18)':'rgba(0,0,0,.25)';ctx.lineWidth=1;ctx.beginPath();
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.beginPath();
   for(let x=0;x<=st.cols;x++){ctx.moveTo(M+x*cs+.5,M);ctx.lineTo(M+x*cs+.5,H)}for(let y=0;y<=st.rows;y++){ctx.moveTo(M,M+y*cs+.5);ctx.lineTo(W,M+y*cs+.5)}ctx.stroke();
   if(!PL&&(st.zones||[]).length){ctx.textAlign='left';ctx.textBaseline='top';
     for(const z of st.zones){const foc=focusZone()===z;
@@ -1061,10 +1098,11 @@ function draw(){
     ctx.textAlign='center';ctx.textBaseline='middle'}
   ctx.textAlign='center';ctx.textBaseline='middle';
   for(const l of st.labels){if(PL&&st.fog[idx(l.x,l.y)])continue;ctx.font='bold '+Math.max(10,cs*.45)+'px serif';
-    if(st.bgImg){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=3;ctx.strokeText(l.t,M+l.x*cs+cs/2,M+l.y*cs+cs/2)}
-    else{const bg=st.palette[st.terrain[idx(l.x,l.y)]]||st.palette[0];ctx.fillStyle=lum(bg.c)>.5?'#111':'#fff'}ctx.fillText(l.t,M+l.x*cs+cs/2,M+l.y*cs+cs/2)}
+    ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=3;ctx.strokeText(l.t,M+l.x*cs+cs/2,M+l.y*cs+cs/2);ctx.fillText(l.t,M+l.x*cs+cs/2,M+l.y*cs+cs/2)}
   if(ui.aoe&&ui.aoe.cells){ctx.fillStyle='rgba(255,120,0,.35)';for(const k of ui.aoe.cells){const[x,y]=k.split(',').map(Number);ctx.fillRect(M+x*cs,M+y*cs,cs,cs)}ctx.fillStyle='#ff7800';ctx.beginPath();ctx.arc(M+ui.aoe.ox*cs,M+ui.aoe.oy*cs,4,0,7);ctx.fill()}
   drawTraps(PL);
+  drawSight(ctx,PL,cs);
+  drawPolyDraft(ctx,cs);
   drawGhosts(ctx,PL,cs);
   for(const t of (ui.snap?[]:T())){if(t.x<0||tokenHidden(t))continue;const s=t.size*cs,cx=M+t.x*cs+s/2,cy=M+t.y*cs+s/2,r=s/2-2;
     if(t.img){const im=getImg(t.img);ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.clip();if(im.complete&&im.naturalWidth)ctx.drawImage(im,cx-r,cy-r,2*r,2*r);else{ctx.fillStyle=t.color;ctx.fillRect(cx-r,cy-r,2*r,2*r)}ctx.restore();ctx.beginPath();ctx.arc(cx,cy,r,0,7)}
@@ -1156,33 +1194,33 @@ function aoeReport(){if(!ui.aoe)return;const hit=T().filter(t=>{if(t.x<0)return 
   else msg(hit.length?'Caught in area: '+hit.map(t=>t.name).join(', '):'No tokens in area')}
 
 // ---------- tools ----------
-function paintCell(x,y,v,layer){if(!inGrid(x,y))return;if(layer==='fog')st.fog[idx(x,y)]=v;else st.terrain[idx(x,y)]=v}
-function flood(x,y,v){if(!inGrid(x,y))return;const from=st.terrain[idx(x,y)];if(from===v)return;const q=[[x,y]];while(q.length){const[a,b]=q.pop();if(!inGrid(a,b)||st.terrain[idx(a,b)]!==from)continue;st.terrain[idx(a,b)]=v;q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
+function setFog(x,y,v){if(inGrid(x,y))st.fog[idx(x,y)]=v}
 function hitToken(x,y){for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(t.x<0||!onFl(t)||tokenHidden(t))continue;if(x>=t.x&&x<t.x+t.size&&y>=t.y&&y<t.y+t.size)return t}return null}
 function brushCells(x,y){const b=+($('#brush').value||1),o=Math.floor((b-1)/2),out=[];
   for(let dy=0;dy<b;dy++)for(let dx=0;dx<b;dx++){const nx=x-o+dx,ny=y-o+dy;if(inGrid(nx,ny))out.push([nx,ny])}return out}
 function applyTool(x,y,first){const T=ui.tool;if(ui.mode==='player'&&!['select','measure','aoe'].includes(T))return;
-  if(T==='fill'){if(first)flood(x,y,ui.pal);return}
-  if(!['paint','fog','unfog','erase'].includes(T))return;
+  if(!['fog','unfog','erase'].includes(T))return;
   for(const [cx,cy] of brushCells(x,y)){
-    if(T==='paint')paintCell(cx,cy,ui.pal);
-    else if(T==='fog')paintCell(cx,cy,1,'fog');
-    else if(T==='unfog')paintCell(cx,cy,0,'fog');
-    else{paintCell(cx,cy,0);paintCell(cx,cy,0,'fog');st.labels=st.labels.filter(l=>l.x!==cx||l.y!==cy);st.tokens=st.tokens.filter(t=>!(t.mk&&onFl(t)&&cx>=t.x&&cx<t.x+t.size&&cy>=t.y&&cy<t.y+t.size))}}}
+    if(T==='fog')setFog(cx,cy,1);
+    else if(T==='unfog')setFog(cx,cy,0);
+    else{st.labels=st.labels.filter(l=>l.x!==cx||l.y!==cy);st.tokens=st.tokens.filter(t=>!(t.mk&&onFl(t)&&cx>=t.x&&cx<t.x+t.size&&cy>=t.y&&cy<t.y+t.size))}}}
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,{x,y}=cellAt(px,py),V=viewBox();cv.setPointerCapture(e.pointerId);
   if(ui.tool==='aoe'){const ox=Math.max(0,Math.min(st.cols,Math.round((px-M)/st.cs)+V.x0)),oy=Math.max(0,Math.min(st.rows,Math.round((py-M)/st.cs)+V.y0));ui.aoe={ox,oy,cells:computeAoe(ox,oy,ox+1,oy)};draw();return}
-  if(!inGrid(x,y))return;
+  if(!inGrid(x,y)&&ui.tool!=='roompoly')return;
   if(ui.tool==='stamp'&&ui.mode==='gm'){pushUndo();const base=($('#stLetter').value||'X').toUpperCase().slice(0,2),n=st.tokens.filter(t=>t.mk&&t.base===base).length+1,sz=+$('#stSize').value;
     st.tokens.push({id:Date.now()+Math.random(),mk:true,fl:flId(),base,name:base+n,letter:(base.length===1?base+n:base).slice(0,3),color:$('#stColor').value,size:sz,img:null,init:0,ac:0,hp:0,maxHp:0,pc:false,conds:[],x:Math.min(x,st.cols-sz),y:Math.min(y,st.rows-sz)});touch();return}
   if(ui.placing!=null){pushUndo();const t=st.tokens.find(t=>t.id===ui.placing);if(t){if(st.floors)t.fl=flId();t.x=Math.min(x,st.cols-t.size);t.y=Math.min(y,st.rows-t.size);autoReveal(t);trapCheck(t)}ui.placing=null;msg('placed');touch();return}
   const T=ui.tool;
-  if(T==='select'){const t=hitToken(x,y);if(t&&(ui.mode==='gm'||t.pc)){pushUndo();ui.sel=t.id;ui.drag={t,ox:x-t.x,oy:y-t.y,start:{x:t.x,y:t.y}};renderSide()}else{ui.sel=null;renderSide()}draw();return}
+  if(T==='select'){const t=hitToken(x,y);if(t&&(ui.mode==='gm'||t.pc)){pushUndo();ui.sel=t.id;ui.drag={t,ox:x-t.x,oy:y-t.y,start:{x:t.x,y:t.y}};renderSide()}
+    else{const d=ui.mode==='gm'&&doorAt((px-M)/st.cs+V.x0,(py-M)/st.cs+V.y0);if(d){toggleDoor(d);return}ui.sel=null;renderSide()}draw();return}
+  if(T==='roompoly'){polyClick(Math.round((px-M)/st.cs)+V.x0,Math.round((py-M)/st.cs)+V.y0);return}
   if(T==='measure'){ui.measure={x1:x,y1:y,x2:x,y2:y};draw();return}
   if(T==='rect'||T==='room'||T==='zone'||T==='trap'||T==='share'){pushUndo();ui.rect={x1:x,y1:y,x2:x,y2:y};draw();return}
   if(T==='label'){openLabelInput(x,y);return}
   pushUndo();ui.painting=true;applyTool(x,y,true);draw();
 });
+cv.addEventListener('dblclick',()=>{if(ui.tool==='roompoly'&&ui.poly&&ui.poly.pts.length>=3)polyClose()});
 cv.addEventListener('pointermove',e=>{
   const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,{x,y}=cellAt(px,py),V=viewBox();
   if(ui.tool==='aoe'&&ui.aoe&&e.buttons){ui.aoe.cells=computeAoe(ui.aoe.ox,ui.aoe.oy,(px-M)/st.cs+V.x0,(py-M)/st.cs+V.y0);draw();return}
@@ -1190,6 +1228,8 @@ cv.addEventListener('pointermove',e=>{
   if(ui.measure&&e.buttons){ui.measure.x2=Math.max(0,Math.min(st.cols-1,x));ui.measure.y2=Math.max(0,Math.min(st.rows-1,y));draw();return}
   if(ui.rect){ui.rect.x2=Math.max(0,Math.min(st.cols-1,x));ui.rect.y2=Math.max(0,Math.min(st.rows-1,y));draw();return}
   if(ui.painting&&inGrid(x,y)){applyTool(x,y,false);draw();return}
+  if(ui.tool==='roompoly'&&ui.poly){ui.poly.hover=[Math.round((px-M)/st.cs)+V.x0,Math.round((py-M)/st.cs)+V.y0];draw();return}
+  if(ui.tool==='select'&&!e.buttons&&ui.mode==='gm'){const d=doorAt((px-M)/st.cs+V.x0,(py-M)/st.cs+V.y0);cv.style.cursor=d?'pointer':'crosshair';if(d){cv.title=(d.type==='secret'?'secret door':'door')+' — '+(d.open?'open':'closed')+' (click to '+(d.open?'close':'open')+')';return}}
   if(ui.tool==='select'&&!e.buttons){const t=inGrid(x,y)?hitToken(x,y):null,rn=inGrid(x,y)&&ui.mode==='gm'?st.roomMap[idx(x,y)]:0,rr=rn&&roomByN(rn),tz=inGrid(x,y)&&ui.mode==='gm'?trapAt(x,y):[];
     cv.title=(t?t.name+(t.maxHp&&ui.mode==='gm'?' ('+t.hp+'/'+t.maxHp+' hp)':''):'')+(rr?(t?' · ':'')+roomLabel(rr)+(roomMods(rr).length?' ['+roomMods(rr).join('; ')+']':''):'')+tz.map(z=>' · ⚠ '+z.name+' ('+z.state+', '+trapEffect(z)+')').join('')}
 });
@@ -1199,9 +1239,7 @@ cv.addEventListener('pointerup',()=>{
   if(ui.rect){const r=normRect(ui.rect);
     if(ui.tool==='room')assignRoom(r);else if(ui.tool==='zone')assignZone(r);else if(ui.tool==='trap')addTrap(r);
     else if(ui.tool==='share')setShare(r);
-    else{const md=$('#rectMode').value;
-      for(let y=r.y1;y<=r.y2;y++)for(let x=r.x1;x<=r.x2;x++){
-        if(md==='fog')paintCell(x,y,1,'fog');else if(md==='unfog')paintCell(x,y,0,'fog');else paintCell(x,y,ui.pal)}}
+    else{const v=$('#rectMode').value==='unfog'?0:1;for(let y=r.y1;y<=r.y2;y++)for(let x=r.x1;x<=r.x2;x++)setFog(x,y,v)}
     ui.rect=null;touch()}
   if(ui.painting){ui.painting=false;touch()}
 });
@@ -1209,20 +1247,6 @@ function openLabelInput(x,y){const inp=$('#cellinput'),wrap=$('#cwrap'),ex=st.la
   inp.style.display='block';inp.style.left=(M+(x-V.x0)*st.cs-wrap.scrollLeft+cv.offsetLeft)+'px';inp.style.top=(M+(y-V.y0)*st.cs-wrap.scrollTop+cv.offsetTop)+'px';inp.style.width=Math.max(60,st.cs*2)+'px';inp.value=ex?ex.t:'';inp.focus();
   inp.onkeydown=ev=>{if(ev.key==='Enter'){pushUndo();st.labels=st.labels.filter(l=>l.x!==x||l.y!==y);if(inp.value.trim())st.labels.push({x,y,t:inp.value.trim()});inp.style.display='none';touch()}else if(ev.key==='Escape')inp.style.display='none'};inp.onblur=()=>inp.style.display='none'}
 
-// ---------- palette ----------
-function renderPal(){const p=$('#pal');p.innerHTML='';
-  st.palette.forEach((s,i)=>{const b=document.createElement('button');const clr=st.bgImg&&i===0;
-    b.className='sw'+(i===ui.pal?' on':'')+(s.los&&!clr?' los':'');b.style.background=clr?'repeating-conic-gradient(#3a3f49 0% 25%,#20242b 0% 50%) 50%/10px 10px':s.c;
-    b.title=clr?'clear — background shows through (use as the eraser)':s.n+(s.los?' (blocks sight)':'')+' · '+Math.round((s.op==null?.55:s.op)*100)+'% over background';
-    b.onclick=()=>{ui.pal=i;$('#palColor').value=s.c;$('#palName').value=s.n;$('#palLos').checked=!!s.los;$('#palOp').value=Math.round((s.op==null?.55:s.op)*100);$('#palOpV').textContent=$('#palOp').value+'%';renderPal()};p.appendChild(b)});
-  $('#legend').innerHTML=st.palette.map((s,i)=>'<div><span style="display:inline-block;width:11px;height:11px;background:'+s.c+';border:1px solid #555;border-radius:2px"></span> '+esc(s.n)+(st.bgImg&&i===0?' <span class="hint">(clear)</span>':'')+(s.los&&!(st.bgImg&&i===0)?' <span class="hint">▮</span>':'')+'</div>').join('')}
-$('#palOp').oninput=e=>{st.palette[ui.pal].op=(+e.target.value)/100;$('#palOpV').textContent=e.target.value+'%';draw()};
-$('#palOp').onchange=()=>{renderPal();touch()};
-$('#palColor').oninput=e=>{st.palette[ui.pal].c=e.target.value;renderPal();touch()};
-$('#palName').onchange=e=>{st.palette[ui.pal].n=e.target.value;renderPal();touch()};
-$('#palLos').onchange=e=>{st.palette[ui.pal].los=e.target.checked;renderPal();touch()};
-$('#palAdd').onclick=()=>{st.palette.push({c:$('#palColor').value,n:$('#palName').value||'terrain '+st.palette.length,los:$('#palLos').checked,op:(+$('#palOp').value||55)/100});ui.pal=st.palette.length-1;renderPal();touch()};
-$('#palDel').onclick=()=>{if(st.palette.length<=1)return msg('need at least one swatch');pushUndo();const i=ui.pal;st.palette.splice(i,1);st.terrain=st.terrain.map(t=>t===i?0:t>i?t-1:t);ui.pal=0;renderPal();touch()};
 
 // ---------- sidebar ----------
 function sorted(){return st.tokens.filter(t=>!t.mk).sort((a,b)=>(b.init||0)-(a.init||0)||a.name.localeCompare(b.name))}
@@ -1269,7 +1293,7 @@ function renderSide(){
       const open=ui.open.has(t.id)||(t.id===st.turnId&&!ui.open.has('!'+t.id));
       const d=document.createElement('div');d.className='crow'+(t.id===st.turnId?' act':'')+(t.id===ui.sel?' selr':'');
       const hpCls=t.maxHp?(t.hp<=0?'#e53935':t.hp<t.maxHp/2?'#ffb300':'#4caf50'):'#9aa0ac';
-      let html='<div class="r1"><button class="caret" title="expand">'+(open?'▾':'▸')+'</button><input class="mini" type="number" value="'+(t.init??'')+'" title="initiative" data-f="init">'+chipHtml(t)+
+      let html='<div class="r1"><button class="caret" title="expand">'+(open?'▾':'▸')+'</button><input class="mini" type="number" value="'+(t.init??'')+'" title="initiative" data-f="init">'+chipHtml(t)+'<button class="ib" data-a="place" title="click the map to place '+esc(t.name)+'" style="padding:1px 4px">📍</button>'+
         '<span class="nm" title="click to select on map">'+esc(t.name)+'</span>'+roomBadge(t)+(t.cr?'<span class="crb">CR '+crText(t.cr)+'</span>':'')+'<span class="kv">AC <b>'+(t.ac||'—')+'</b></span><span class="kv">HP <b style="color:'+hpCls+'">'+t.hp+'</b>/'+t.maxHp+'</span>'+
         (!open&&t.conds.length?'<span class="kv" style="color:#d9a441">'+t.conds.map(condName).join(', ')+'</span>':'')+(!open&&(t.buffs||[]).length?'<span class="kv" style="color:#7fb8ee">'+t.buffs.map(condName).join(', ')+'</span>':'')+(t.x<0?'<span class="kv" style="color:#8a8f9a">unplaced</span>':(st.floors&&!onFl(t)?'<span class="kv" style="color:#8a8f9a">on '+esc(st.floors[flIdx(t)].name)+'</span>':''))+'</div>';
       if(open){html+='<div class="r2"><span class="stat">AC</span><input class="mini" type="number" value="'+(t.ac||'')+'" data-f="ac"><span class="stat">HP</span><input class="mini" type="number" value="'+t.hp+'" data-f="hp">/<input class="mini" type="number" value="'+t.maxHp+'" data-f="maxHp"> <input class="mini" type="number" placeholder="±" data-f="amt"><button class="ib" data-a="dmg">Dmg</button><button class="ib" data-a="heal">Heal</button></div>'+
@@ -1286,7 +1310,7 @@ function renderSide(){
         '<div class="r6"><span class="stat" title="light this token carries: bright / dim radius in feet, and a colour">Light ft</span><input class="tiny" type="number" min="0" step="5" value="'+(t.lb||0)+'" data-f="lb"><input class="tiny" type="number" min="0" step="5" value="'+(t.ld||0)+'" data-f="ld"><input type="color" value="'+(t.lc||'#ffb347')+'" data-f="lc" style="width:24px;height:20px;padding:0;border:none;background:none">'+(st.floors?'<span style="flex:1"></span><span class="stat">Floor</span><button class="ib" data-a="fdn" title="move this token down one floor">▼</button><button class="ib" data-a="fup" title="move this token up one floor">▲</button>':'')+'</div>'+
         '<div class="r6"><input type="color" value="'+t.color+'" data-f="color" style="width:24px;height:20px;padding:0;border:none;background:none"><select data-f="size">'+[1,2,3,4].map((v,i)=>'<option value="'+v+'"'+(t.size===v?' selected':'')+'>'+'MLHG'[i]+'</option>').join('')+'</select>'+
         '<select data-f="room" title="room"><option value="0">no room</option>'+st.rooms.map(r=>'<option value="'+r.n+'"'+(t.room===r.n?' selected':'')+'>'+r.n+' · '+esc(roomLabel(r))+'</option>').join('')+'</select>'+
-        '<label class="ck"><input type="checkbox" data-f="pc"'+(t.pc?' checked':'')+'> PC</label><span style="flex:1"></span><button class="ib" data-a="img" title="set token image">🖼</button><button class="ib" data-a="lib" title="save to bestiary">📚</button><button class="ib" data-a="place" title="click map to place">📍</button><button class="ib" data-a="del" title="remove">✕</button></div>'}
+        '<label class="ck"><input type="checkbox" data-f="pc"'+(t.pc?' checked':'')+'> PC</label><span style="flex:1"></span><button class="ib" data-a="img" title="set token image">🖼</button><button class="ib" data-a="lib" title="save to bestiary">📚</button><button class="ib" data-a="del" title="remove">✕</button></div>'}
       d.innerHTML=html;
       d.querySelector('.caret').onclick=()=>{if(open){ui.open.delete(t.id);if(t.id===st.turnId)ui.open.add('!'+t.id)}else{ui.open.add(t.id);ui.open.delete('!'+t.id)}renderSide()};
       d.querySelector('.nm').onclick=()=>{ui.sel=ui.sel===t.id?null:t.id;draw();renderSide()};
@@ -1395,7 +1419,7 @@ function mdLine(e,count){const p=[e.name];if(crParse(e.cr))p.push('CR '+crText(c
   if(count>1)p.push('x'+count);return '- '+p.join(' | ')}
 $('#bMd').onclick=()=>{if(!draft.length)return msg('draft is empty');
   const el=elOf(draftCrs()),body=draft.map(d=>mdLine(d.e,d.count)).join('\n')+(el?'\n\n*EL '+el+' vs APL '+apl()+' — '+diffLabel(el,apl())[1]+'*':'');
-  copyText(body,'draft copied as Markdown — paste into your notes or the 📖 Encounter editor')};
+  copyText(body,'draft copied as Markdown — paste into your notes or the 🏠 Rooms notes')};
 $('#bAdd').onclick=()=>{const v=$('#bNew').value.trim();if(!v)return;const e=parseStatLine(v);
   if(!e)return msg('format: Name | CR 3 | AC 16 | HP 29 | L | Init -1 | Atk Club +8 2d8+7');
   besAdd({name:e.name,letter:e.name[0].toUpperCase(),color:'#c0392b',size:e.size,img:null,ac:e.ac,maxHp:e.hp,pc:false,cr:e.cr,initMod:e.initMod,vision:0,saves:e.saves,atks:e.atks});
@@ -1609,20 +1633,9 @@ icv.addEventListener('pointermove',e=>{if(!imp.h||!e.buttons)return;const r=icv.
 function movH(px,py){px=Math.max(0,Math.min(imp.im.width,px));py=Math.max(0,Math.min(imp.im.height,py));if(imp.h==='s'){imp.sx=Math.min(px,imp.ex-10);imp.sy=Math.min(py,imp.ey-10)}else{imp.ex=Math.max(px,imp.sx+10);imp.ey=Math.max(py,imp.sy+10)}idraw()}
 $('#iClose').onclick=()=>$('#imodal').style.display='none';$('#imodal').onclick=e=>{if(e.target.id==='imodal')$('#imodal').style.display='none'};
 function resetGrid(cols,rows){st.cols=cols;st.rows=rows;st.fog=Array(cols*rows).fill(0);st.roomMap=Array(cols*rows).fill(0);st.labels=[];st.zones=[];st.traps=[];st.focus=0;st.share=null;st.tokens.forEach(t=>{if(t.x+t.size>cols||t.y+t.size>rows){t.x=-1;t.y=-1}});$('#gc').value=cols;$('#gr').value=rows}
-$('#iTerrain').onclick=()=>{const cols=+$('#icols').value,rows=+$('#irows').value;if(!(cols>1&&rows>1)||!imp.im)return;
-  const c=document.createElement('canvas');c.width=imp.im.width;c.height=imp.im.height;const x=c.getContext('2d');x.drawImage(imp.im,0,0);const data=x.getImageData(0,0,c.width,c.height).data,cw=(imp.ex-imp.sx)/cols,ch=(imp.ey-imp.sy)/rows,pal=[],terr=new Array(cols*rows),TH=46*46;
-  for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){let r=0,g=0,b=0,n=0;const x0=imp.sx+gx*cw+cw*.28,x1=imp.sx+gx*cw+cw*.72,y0=imp.sy+gy*ch+ch*.28,y1=imp.sy+gy*ch+ch*.72,step=Math.max(1,Math.floor(cw/8));
-    for(let py=y0;py<=y1;py+=step)for(let px=x0;px<=x1;px+=step){const i=((py|0)*c.width+(px|0))*4;r+=data[i];g+=data[i+1];b+=data[i+2];n++}r/=n;g/=n;b/=n;let best=-1,bd=Infinity;
-    for(let i=0;i<pal.length;i++){const d=(pal[i][0]-r)**2+(pal[i][1]-g)**2+(pal[i][2]-b)**2;if(d<bd){bd=d;best=i}}
-    if(best>=0&&(bd<TH||pal.length>=14)){const p=pal[best];p[3]++;p[0]+=(r-p[0])/p[3];p[1]+=(g-p[1])/p[3];p[2]+=(b-p[2])/p[3];terr[gy*cols+gx]=best}else{pal.push([r,g,b,1]);terr[gy*cols+gx]=pal.length-1}}
-  const hex=v=>('0'+Math.round(v).toString(16)).slice(-2);pushUndo();resetGrid(cols,rows);st.terrain=terr;st.bgImg=null;st.palette=pal.map((p,i)=>({c:'#'+hex(p[0])+hex(p[1])+hex(p[2]),n:'terrain '+(i+1)}));ui.pal=0;
-  $('#imodal').style.display='none';renderPal();renderZoneOpts();updateBgBtn();touch();msg(st.palette.length+' terrain colors detected — rename them and tick "blocks sight" on walls')};
 $('#iBg').onclick=()=>{if(flq.on)return flApply();const cols=+$('#icols').value,rows=+$('#irows').value;if(!(cols>1&&rows>1)||!imp.im)return;const w=imp.ex-imp.sx,h=imp.ey-imp.sy,sc=Math.min(1,2000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
-  c.getContext('2d').drawImage(imp.im,imp.sx,imp.sy,w,h,0,0,c.width,c.height);pushUndo();resetGrid(cols,rows);st.terrain=Array(cols*rows).fill(0);st.bgImg=c.toDataURL('image/jpeg',.8);
-  let bi=st.palette.findIndex(p=>p.los&&p.op===1);
-  if(bi<1){st.palette.push({c:'#11141a',n:'wall (solid)',los:true,op:1});bi=st.palette.length-1}
-  ui.pal=bi;$('#palColor').value=st.palette[bi].c;$('#palName').value=st.palette[bi].n;$('#palLos').checked=true;$('#palOp').value=100;$('#palOpV').textContent='100%';
-  $('#imodal').style.display='none';renderPal();renderZoneOpts();updateBgBtn();touch();msg('background set — the "wall (solid)" swatch is selected: paint walls to block sight. Swatch 1 is the eraser.')};
+  c.getContext('2d').drawImage(imp.im,imp.sx,imp.sy,w,h,0,0,c.width,c.height);pushUndo();resetGrid(cols,rows);st.bgImg=c.toDataURL('image/jpeg',.8);st.walls=[];st.doors=[];
+  $('#imodal').style.display='none';renderZoneOpts();updateBgBtn();touch();msg('background set — sight is open on this floor; for walls and doors, export floors from the Map Drawing tool')};
 function updateBgBtn(){$('#bgRemove').style.display=st.bgImg?'':'none'}
 $('#bgRemove').onclick=()=>{pushUndo();st.bgImg=null;updateBgBtn();touch()};
 
@@ -1818,8 +1831,6 @@ $('#nText').onkeydown=e=>{if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();
   if(k==='b'){e.preventDefault();nWrap('**','**')}else if(k==='i'){e.preventDefault();nWrap('*','*')}}};
 function closeNotes(){nSave();pushUndo();$('#nmodal').style.display='none';touch()}
 function openNotes(room){nSel=room||0;$('#nmodal').style.display='flex';loadDoc();setTimeout(()=>$('#nText').focus(),30)}
-$('#notesBtn').onclick=()=>openNotes(0);
-$('#roomsBtn').onclick=()=>openNotes(st.rooms.length?st.rooms[0].n:0);
 $('#nClose').onclick=closeNotes;$('#nmodal').onclick=e=>{if(e.target.id==='nmodal')closeNotes()};
 $('#nLoad').onclick=()=>$('#mdfile').click();
 $('#mdfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
@@ -2018,10 +2029,15 @@ $('#cClose').onclick=()=>{pkHide();$('#pmodal').style.display='none'};
 $('#pmodal').onclick=e=>{if(e.target.id==='pmodal')$('#cClose').click()};
 
 // ---------- top bar ----------
+function closeMenus(){document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'))}
+document.querySelectorAll('.menu>.mbtn').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=b.parentNode,o=m.classList.contains('open');closeMenus();if(!o)m.classList.add('open')});
+document.querySelectorAll('.mlist').forEach(l=>l.addEventListener('click',()=>setTimeout(closeMenus,0)));
+document.addEventListener('click',e=>{if(!e.target.closest('.menu'))closeMenus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
 $('#title').onchange=e=>{st.title=e.target.value;touch()};$('#zoom').oninput=e=>{st.cs=+e.target.value;draw()};
-$('#resize').onclick=()=>{const c=+$('#gc').value,r=+$('#gr').value;if(!(c>1&&r>1))return;if(st.floors&&(c!==st.cols||r!==st.rows)){$('#gc').value=st.cols;$('#gr').value=st.rows;return msg('floors share one grid size — remove the other floors before resizing')}pushUndo();const nt=Array(c*r).fill(0),nf=Array(c*r).fill(0),nr=Array(c*r).fill(0);
-  for(let y=0;y<Math.min(r,st.rows);y++)for(let x=0;x<Math.min(c,st.cols);x++){nt[y*c+x]=st.terrain[idx(x,y)];nf[y*c+x]=st.fog[idx(x,y)];nr[y*c+x]=st.roomMap[idx(x,y)]}
-  st.cols=c;st.rows=r;st.terrain=nt;st.fog=nf;st.roomMap=nr;st.tokens.forEach(t=>{if(t.x+t.size>c||t.y+t.size>r){t.x=-1;t.y=-1}});st.labels=st.labels.filter(l=>l.x<c&&l.y<r);st.traps=(st.traps||[]).filter(z=>z.x2<c&&z.y2<r);
+$('#resize').onclick=()=>{const c=+$('#gc').value,r=+$('#gr').value;if(!(c>1&&r>1))return;if(st.floors&&(c!==st.cols||r!==st.rows)){$('#gc').value=st.cols;$('#gr').value=st.rows;return msg('floors share one grid size — remove the other floors before resizing')}pushUndo();const nf=Array(c*r).fill(0),nr=Array(c*r).fill(0);
+  for(let y=0;y<Math.min(r,st.rows);y++)for(let x=0;x<Math.min(c,st.cols);x++){nf[y*c+x]=st.fog[idx(x,y)];nr[y*c+x]=st.roomMap[idx(x,y)]}
+  st.cols=c;st.rows=r;st.fog=nf;st.roomMap=nr;st.tokens.forEach(t=>{if(t.x+t.size>c||t.y+t.size>r){t.x=-1;t.y=-1}});st.labels=st.labels.filter(l=>l.x<c&&l.y<r);st.traps=(st.traps||[]).filter(z=>z.x2<c&&z.y2<r);
   st.zones=(st.zones||[]).filter(z=>z.x1<c&&z.y1<r).map(z=>({n:z.n,name:z.name,x1:z.x1,y1:z.y1,x2:Math.min(z.x2,c-1),y2:Math.min(z.y2,r-1)}));
   if(st.focus>0&&!zoneByN(st.focus))st.focus=0;if(st.share){if(st.share.x1>=c||st.share.y1>=r)st.share=null;else{st.share.x2=Math.min(st.share.x2,c-1);st.share.y2=Math.min(st.share.y2,r-1)}}if(st.focus===-3&&!st.share)st.focus=0;renderZoneOpts();touch()};
 $('#modeBtn').onclick=()=>{ui.mode=ui.mode==='gm'?'player':'gm';document.body.classList.toggle('player',ui.mode==='player');$('#modeBtn').textContent=ui.mode==='gm'?'GM mode':'⬅ back to GM';if(ui.mode==='player'){if(!['select','measure','aoe'].includes(ui.tool))setTool('select');ui.aoe=null}else if(ui.gmCs!=null){st.cs=ui.gmCs;ui.gmCs=null;$('#zoom').value=st.cs}draw();renderSide()};
@@ -2031,22 +2047,39 @@ $('#playerLink').onclick=()=>{const fn=(st.title||'encounter').replace(/\W+/g,'_
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{pushUndo();loadState(JSON.parse(rd.result));msg('imported')}catch(err){msg('invalid file')}};rd.readAsText(f);e.target.value=''};
 $('#expPng').onclick=()=>{const a=document.createElement('a');a.href=makePng().toDataURL('image/png');a.download=(st.title||'map').replace(/\W+/g,'_')+'_r'+st.round+'.png';a.click()};
 document.querySelectorAll('.tool,.ptool').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
-function setTool(t){ui.tool=t;ui.measure=null;if(t!=='aoe')ui.aoe=null;$('#aoeopts').classList.toggle('show',t==='aoe');$('#stampopts').style.display=t==='stamp'?'flex':'none';$('#roomopts').style.display=t==='room'?'flex':'none';$('#zoneopts').style.display=t==='zone'?'flex':'none';$('#trapopts').style.display=t==='trap'?'flex':'none';
-  if(t==='room')renderRoomOpts();if(t==='zone')renderZoneOpts();
+function setTool(t){ui.tool=t;ui.measure=null;if(t!=='aoe')ui.aoe=null;$('#aoeopts').classList.toggle('show',t==='aoe');$('#stampopts').style.display=t==='stamp'?'flex':'none';$('#zoneopts').style.display=t==='zone'?'flex':'none';$('#trapopts').style.display=t==='trap'?'flex':'none';
+  if(t!=='roompoly')ui.poly=null;if(t==='zone')renderZoneOpts();
   document.querySelectorAll('.tool,.ptool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#shareDraw').classList.toggle('on',t==='share');draw()}
-const KEYS={v:'select',b:'paint',r:'rect',g:'fill',f:'fog',u:'unfog',t:'label',m:'measure',e:'erase',a:'aoe',s:'stamp',o:'room',z:'zone',p:'trap'};
+const KEYS={v:'select',k:'roompoly',r:'rect',f:'fog',u:'unfog',t:'label',m:'measure',e:'erase',a:'aoe',s:'stamp',o:'room',z:'zone',p:'trap'};
 document.addEventListener('keydown',e=>{if(W.open)return;if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(ui.poly&&ui.tool==='roompoly'){if(e.key==='Enter'){e.preventDefault();polyClose();return}if(e.key==='Escape'){ui.poly=null;draw();return}if(e.key==='Backspace'){e.preventDefault();ui.poly.pts.pop();if(!ui.poly.pts.length)ui.poly=null;draw();return}}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
   const AR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
   if(AR&&ui.sel!=null){const t=st.tokens.find(t=>t.id===ui.sel);if(t&&t.x>=0&&(ui.mode==='gm'||t.pc)){e.preventDefault();pushUndo();t.x=Math.max(0,Math.min(st.cols-t.size,t.x+AR[0]));t.y=Math.max(0,Math.min(st.rows-t.size,t.y+AR[1]));if(ui.mode==='gm'){autoReveal(t);trapCheck(t)}touch();return}}
   const t=KEYS[e.key.toLowerCase()];if(t&&(ui.mode==='gm'||['select','measure','aoe'].includes(t)))setTool(t)});
 
 // ---------- init ----------
+// maps saved before the clean-up kept painted terrain: draw it into each floor's image once, and turn
+// "blocks sight" squares into wall pieces along their edges, so nothing changes on screen or for fog
+function needsTerrainMigration(o){const has=f=>Array.isArray(f.terrain)&&f.terrain.some(v=>v);return has(o)||(o.floors||[]).some(has)}
+function terrainWalls(terr,pal,hasBg,cols,rows){const blk=(x,y)=>{if(x<0||y<0||x>=cols||y>=rows)return false;const ti=terr[y*cols+x];if(hasBg&&!ti)return false;const p=pal[ti];return!!(p&&p.los)},w=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){if(!blk(x,y))continue;
+    if(y>0&&!blk(x,y-1))w.push([x,y,x+1,y]);if(y<rows-1&&!blk(x,y+1))w.push([x,y+1,x+1,y+1]);if(x>0&&!blk(x-1,y))w.push([x,y,x,y+1]);if(x<cols-1&&!blk(x+1,y))w.push([x+1,y,x+1,y+1])}return w}
+async function bakeTerrain(f,pal,cols,rows){const terr=f.terrain;delete f.terrain;if(!Array.isArray(terr)||!terr.some(v=>v))return;
+  const P=40,c=document.createElement('canvas');c.width=cols*P;c.height=rows*P;const x=c.getContext('2d'),hasBg=!!f.bgImg;
+  if(hasBg){const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=f.bgImg});if(im)x.drawImage(im,0,0,c.width,c.height)}
+  for(let yy=0;yy<rows;yy++)for(let xx=0;xx<cols;xx++){const ti=terr[yy*cols+xx],p=pal[ti]||pal[0];if(!p||(hasBg&&!ti))continue;x.globalAlpha=hasBg?(p.op==null?.55:p.op):1;x.fillStyle=p.c;x.fillRect(xx*P,yy*P,P,P)}
+  x.globalAlpha=1;f.walls=(f.walls||[]).concat(terrainWalls(terr,pal,hasBg,cols,rows));f.bgImg=c.toDataURL('image/jpeg',.85)}
+async function migrateTerrain(){const pal=st.palette||[];
+  const act={terrain:st.terrain,bgImg:st.bgImg,walls:st.walls};await bakeTerrain(act,pal,st.cols,st.rows);st.bgImg=act.bgImg;st.walls=act.walls;delete st.terrain;
+  for(const f of st.floors||[])if(f.terrain)await bakeTerrain(f,pal,st.cols,st.rows);delete st.palette;updateBgBtn();msg('older map: painted terrain moved into the image, "blocks sight" squares became walls')}
 function loadState(s){st=Object.assign(freshState(),s);if(st.autoFog===undefined)st.autoFog=true;if(!st.ambient)st.ambient='bright';if(st.fogL==null)st.fogL=32;st.rooms=st.rooms||[];st.zones=st.zones||[];st.traps=st.traps||[];if(st.focus===undefined)st.focus=0;if(st.share===undefined)st.share=null;if(st.focus===-3&&!st.share)st.focus=0;if(st.followParty===undefined)st.followParty=true;
   if(!st.roomMap||st.roomMap.length!==st.cols*st.rows)st.roomMap=Array(st.cols*st.rows).fill(0);
   st.tokens.forEach(t=>{t.ac=t.ac||0;t.img=t.img||null;t.initMod=t.initMod||0;t.vision=t.vision||0;t.vmode=t.vmode||'normal';if(t.dv==null)t.dv=60;t.cr=crParse(t.cr);t.saves=t.saves||{};t.atks=t.atks||[];t.conds=t.conds||[];t.buffs=t.buffs||[]});
-  $('#title').value=st.title;$('#gc').value=st.cols;$('#gr').value=st.rows;$('#zoom').value=st.cs;$('#autoFog').checked=!!st.autoFog;$('#ambLight').value=st.ambient;$('#fogL').value=st.fogL;ui.pal=Math.min(ui.pal,st.palette.length-1);ui.sel=null;ui.aoe=null;ui.open.clear();
-  $('#palColor').value=st.palette[ui.pal].c;$('#palName').value=st.palette[ui.pal].n;$('#palLos').checked=!!st.palette[ui.pal].los;renderPal();renderRoomOpts();renderZoneOpts();updateBgBtn();updateCampTag();if(st.floors&&!st.floors.length)st.floors=null;if(!st.floors){st.fl=0;st.pf=null}else if(!st.floors[st.fl])st.fl=0;touch()}
+  $('#title').value=st.title;$('#gc').value=st.cols;$('#gr').value=st.rows;$('#zoom').value=st.cs;$('#autoFog').checked=!!st.autoFog;$('#ambLight').value=st.ambient;$('#fogL').value=st.fogL;ui.sel=null;ui.poly=null;ui.aoe=null;ui.open.clear();
+  st.walls=sightWalls(st.walls);st.doors=sightDoors(st.doors);(st.floors||[]).forEach(f=>{if(f.walls||f.bgImg!==undefined){f.walls=sightWalls(f.walls);f.doors=sightDoors(f.doors)}});
+  if(needsTerrainMigration(st))migrateTerrain().then(()=>{renderRoomOpts();touch()});else{delete st.terrain;delete st.palette}
+  $('#showWalls').checked=!!ui.showWalls;renderRoomOpts();renderZoneOpts();updateBgBtn();updateCampTag();if(st.floors&&!st.floors.length)st.floors=null;if(!st.floors){st.fl=0;st.pf=null}else if(!st.floors[st.fl])st.fl=0;touch()}
 
 /* ================= WORLD: hex sandbox map (campaign level) ================= */
 const TERR=[{n:'Ocean',c:'#2a5a86',g:''},{n:'Lake / shallows',c:'#4a8bb5',g:''},{n:'Plains',c:'#a9c46c',g:''},{n:'Farmland',c:'#cdd28a',g:'🌾'},{n:'Forest',c:'#4d8a4a',g:'🌲'},{n:'Jungle',c:'#2f7a4f',g:'🌴'},{n:'Hills',c:'#9a9a5a',g:'⛰'},{n:'Mountains',c:'#7d7a78',g:'🏔'},{n:'Desert',c:'#dcc58a',g:''},{n:'Swamp',c:'#5f7a55',g:'🌿'},{n:'Tundra / snow',c:'#dfe8ee',g:'❄'},{n:'Badlands',c:'#a9684a',g:''}];
@@ -2075,7 +2108,7 @@ function toOff(q,r){return flat()?[q,r+(q-(q&1))/2]:[q+(r-(r&1))/2,r]}
 function fromOff(c,r){return flat()?[c,r-(c-(c&1))/2]:[c-(r-(r&1))/2,r]}
 function offLbl(q,r){const[c,w]=toOff(q,r),f=n=>(n<0?'-':'')+String(Math.abs(n)).padStart(2,'0');return f(c)+'.'+f(w)}
 function hexLine(a,b){const n=hexDist(a,b),out=[];for(let i=0;i<=n;i++){const t=n?i/n:0;out.push(cubeRound(a[0]+(b[0]-a[0])*t+1e-6,a[1]+(b[1]-a[1])*t+2e-6))}return out}
-function brushCells(q,r,n){const out=[];for(let dq=-(n-1);dq<=n-1;dq++)for(let dr=Math.max(-(n-1),-dq-(n-1));dr<=Math.min(n-1,-dq+(n-1));dr++)out.push([q+dq,r+dr]);return out}
+function hexBrush(q,r,n){const out=[];for(let dq=-(n-1);dq<=n-1;dq++)for(let dr=Math.max(-(n-1),-dq-(n-1));dr<=Math.min(n-1,-dq+(n-1));dr++)out.push([q+dq,r+dr]);return out}
 function hexSub(c,x,y,r){const o=flat()?0:-30;for(let i=0;i<6;i++){const a=Math.PI/180*(60*i+o),px=x+r*Math.cos(a),py=y+r*Math.sin(a);i?c.lineTo(px,py):c.moveTo(px,py)}c.closePath()}
 
 /* ---- background image (stored inside the world, downscaled) ---- */
@@ -2129,7 +2162,7 @@ function wRender(c,V,w,h,o){o=o||{};const z=V.z,S=HEXS*z,fl=flat(),P=o.player?(W
   const pk2=W.w.party;if(pk2&&(!P||P[pk2])){const[q,r]=unk(pk2),[px,py]=h2p(q,r),x=sx(px),y=sy(py);c.beginPath();c.arc(x,y,Math.max(5,S*.3),0,7);c.fillStyle='#ffd54a';c.fill();c.lineWidth=Math.max(2,S*.06);c.strokeStyle='#fff';c.stroke();c.font='bold '+Math.max(9,Math.round(S*.3))+'px system-ui';c.fillStyle='#222';c.fillText('⚔️',x,y+S*.02);if(S>=22)outlined(c,'Party',x,y-S*.5,Math.max(10,S*.26),'#ffe48a')}
   if(o.noUI)return;
   // selection, hover, brush preview
-  if(W.hover&&(W.tool==='paint'||W.tool==='erase')){c.beginPath();for(const[a,b]of brushCells(W.hover[0],W.hover[1],W.brush)){const[px,py]=h2p(a,b);hexSub(c,sx(px),sy(py),S)}c.fillStyle=W.tool==='paint'?'rgba(255,255,255,.18)':'rgba(255,80,80,.22)';c.fill()}
+  if(W.hover&&(W.tool==='paint'||W.tool==='erase')){c.beginPath();for(const[a,b]of hexBrush(W.hover[0],W.hover[1],W.brush)){const[px,py]=h2p(a,b);hexSub(c,sx(px),sy(py),S)}c.fillStyle=W.tool==='paint'?'rgba(255,255,255,.18)':'rgba(255,80,80,.22)';c.fill()}
   else if(W.hover){const[px,py]=h2p(W.hover[0],W.hover[1]);c.beginPath();hexSub(c,sx(px),sy(py),S);c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2;c.stroke()}
   if(W.sel){const[q,r]=unk(W.sel),[px,py]=h2p(q,r);c.beginPath();hexSub(c,sx(px),sy(py),S);c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.strokeStyle='#5b9bd5';c.lineWidth=1.5;c.stroke()}
   if(!P&&!ck.length&&!Object.keys(W.w.sites).length){c.font='15px system-ui';c.fillStyle='rgba(255,255,255,.55)';c.fillText('Pick a terrain on the left and drag with 🖌 Paint to start the map',w/2,h/2-60)}
@@ -2147,8 +2180,8 @@ function wEdit(fn,noInsp){const b=wSnap();fn();wCommit(b);wRefresh(noInsp)}
 function wUndo(){if(!W.undo.length)return;W.redo.push(wSnap());wRestore(W.undo.pop());wSave();wRefresh()}
 function wRedo(){if(!W.redo.length)return;W.undo.push(wSnap());wRestore(W.redo.pop());wSave();wRefresh()}
 function wUi(){$('#wUndo').disabled=!W.undo.length;$('#wRedo').disabled=!W.redo.length}
-function knownAt(p,on){for(const[a,b]of brushCells(p[0],p[1],W.brush)){const k=hk(a,b);if(on)W.w.known[k]=1;else delete W.w.known[k]}}
-function paintAt(q,r,erase){for(const[a,b]of brushCells(q,r,W.brush)){const k=hk(a,b);if(erase)delete W.w.cells[k];else W.w.cells[k]=W.terr}}
+function knownAt(p,on){for(const[a,b]of hexBrush(p[0],p[1],W.brush)){const k=hk(a,b);if(on)W.w.known[k]=1;else delete W.w.known[k]}}
+function paintAt(q,r,erase){for(const[a,b]of hexBrush(q,r,W.brush)){const k=hk(a,b);if(erase)delete W.w.cells[k];else W.w.cells[k]=W.terr}}
 const lkey=(a,b)=>a<b?a+'>'+b:b+'>'+a;
 function linkTo(from,to,kind){const path=hexLine(from,to);for(let i=1;i<path.length;i++){const k=lkey(hk(...path[i-1]),hk(...path[i]));if(kind==='cut')delete W.w.links[k];else W.w.links[k]=kind}}
 function fillAt(q,r){const val=W.terr,target=W.w.cells[hk(q,r)];if(target===val)return 0;
@@ -2169,7 +2202,7 @@ wcv.addEventListener('pointerdown',e=>{if(!W.w)return;wcv.setPointerCapture(e.po
   if(T==='paint'||T==='erase'){W.drag={t:'edit',snap:wSnap(),last:h};paintAt(h[0],h[1],T==='erase');wDraw();return}
   if(T==='bg'){if(W.w.bg)W.drag={t:'bg',x:e.clientX,y:e.clientY,bx:W.w.bg.x,by:W.w.bg.y};return}
   if(T==='reveal'||T==='hide'){W.drag={t:'edit',snap:wSnap(),last:h};knownAt(h,T==='reveal');wDraw();return}
-  if(T==='party'){wEdit(()=>{W.w.party=hk(h[0],h[1]);for(const[a,b]of brushCells(h[0],h[1],(W.w.sight||0)+1))W.w.known[hk(a,b)]=1});return}
+  if(T==='party'){wEdit(()=>{W.w.party=hk(h[0],h[1]);for(const[a,b]of hexBrush(h[0],h[1],(W.w.sight||0)+1))W.w.known[hk(a,b)]=1});return}
   if(T==='fill'){const b=wSnap(),n=fillAt(h[0],h[1]);wCommit(b);wRefresh(true);if(n>=8000)wMsg('fill stopped at 8000 hexes');return}
   if(T==='road'||T==='trail'||T==='river'||T==='cut'){W.drag={t:'edit',snap:wSnap(),last:h};return}
   if(T==='site'){const k=hk(h[0],h[1]);W.sel=k;if(!W.w.sites[k])wEdit(()=>{W.w.sites[k]={type:W.siteType,name:'',dm:'',pub:'',link:null}},false);else wRefresh();wTab('insp');setTimeout(()=>{const n=$('#wInsp [data-f=name]');if(n&&!W.w.sites[k].name)n.focus()},30)}
@@ -2270,7 +2303,7 @@ $('#wIdx').addEventListener('input',e=>{if(e.target.id==='wSearch'){W.q=e.target
 $('#wIdx').addEventListener('click',e=>{const d=e.target.closest('.widx');if(d)wGoto(d.dataset.k)});
 
 /* ---- links to battle maps ---- */
-function isPristine(){return!st.floors&&!st.tokens.length&&!(st.labels||[]).length&&!(st.rooms||[]).length&&!(st.zones||[]).length&&!(st.traps||[]).length&&!st.bgImg&&!st.terrain.some(v=>v)&&!(st.log||[]).length}
+function isPristine(){return!st.floors&&!st.tokens.length&&!(st.labels||[]).length&&!(st.rooms||[]).length&&!(st.zones||[]).length&&!(st.traps||[]).length&&!st.bgImg&&!(st.walls||[]).length&&!(st.log||[]).length}
 // saves whatever battle map is open so nothing is lost when the tool switches maps; false = user cancelled
 function autosaveCurrent(){
   if(st.fileId&&files[st.fileId]&&st.campaign){const f=files[st.fileId];f.data=JSON.parse(JSON.stringify(st));f.name=st.title||f.name;f.updated=Date.now();saveFilesIdb();return true}
