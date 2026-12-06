@@ -61,6 +61,7 @@ const extraLayers = m =>
     opacity: l.opacity,
     dm: l.dm,
     ...(l.floor != null ? { floor: !!l.floor } : {}),
+    ...(l.sky != null ? { sky: !!l.sky } : {}),
     labels: l.labels,
     struct: l.struct
   }));
@@ -79,6 +80,7 @@ function toRecord(m, withThumb) {
     labels: m.layers ? m.layers[0].labels : m.labels,
     struct: m.layers ? m.layers[0].struct : m.struct,
     layers: extraLayers(m),
+    ...(m.layers && m.layers[0].sky != null ? { baseSky: !!m.layers[0].sky } : {}),
     activeLayer: m.activeLayer,
     custom: m.custom || [],
     grid: m.grid,
@@ -136,6 +138,7 @@ function fromRecord(r) {
           opacity: clamp(+l.opacity || 1, 0.05, 1),
           dm: !!l.dm,
           ...(l.floor != null ? { floor: !!l.floor } : {}),
+          ...(l.sky != null ? { sky: !!l.sky } : {}),
           labels: new Uint8Array(l.labels),
           struct: cleanStruct(l.struct)
         })),
@@ -184,6 +187,7 @@ function fromRecord0(r) {
     custom: cleanCustom(r.custom),
     hgt: r.hgt && r.hgt.length === r.cols * r.rows ? new Int8Array(r.hgt) : null,
     relief: r.relief === 'contour' ? 'contour' : 'cliffs',
+    ...(r.baseSky != null ? { baseSky: !!r.baseSky } : {}),
     created: r.created,
     thumb: r.thumb
   });
@@ -529,6 +533,7 @@ function projectJSON(m) {
     labels: u8ToB64(new Uint8Array(m.layers ? m.layers[0].labels : m.labels)),
     hgt: hasHeights(m) ? u8ToB64(new Uint8Array(m.hgt.buffer.slice(0))) : undefined,
     relief: m.relief === 'contour' ? 'contour' : 'cliffs',
+    ...(m.layers && m.layers[0].sky != null ? { baseSky: !!m.layers[0].sky } : {}),
     layers: extraLayers(m).map(l => ({ ...l, labels: u8ToB64(new Uint8Array(l.labels)) }))
   };
 }
@@ -575,6 +580,7 @@ function parseProject(o) {
           opacity: clamp(+l.opacity || 1, 0.05, 1),
           dm: !!l.dm,
           ...(l.floor != null ? { floor: !!l.floor } : {}),
+          ...(l.sky != null ? { sky: !!l.sky } : {}),
           labels: decode(sv, true),
           struct: cleanStruct(l.struct)
         };
@@ -619,6 +625,7 @@ function parseProject(o) {
     showTop: o.showTop !== false,
     rules: o.rules === '5e' ? '5e' : '35',
     relief: o.relief === 'contour' ? 'contour' : 'cliffs',
+    ...(o.baseSky != null ? { baseSky: !!o.baseSky } : {}),
     hgt: (() => {
       try {
         const b = o.hgt && b64ToU8(o.hgt);
@@ -765,7 +772,12 @@ $('eFloors').onclick = async () => {
     const floors = [];
     for (let i = 0; i < G.length; i++) {
       const c = renderFloorImage(map, i, P, { tod: s.tod, season: s.season, top: s.top, below: $('eBelow').checked });
-      floors.push({ id: G[i].floor.id, name: G[i].floor.name, src: c.toDataURL('image/jpeg', 0.9), ...floorSight(map, G[i]) });
+      floors.push({
+        id: G[i].floor.id,
+        name: G[i].floor.name,
+        src: c.toDataURL('image/jpeg', 0.9),
+        ...floorSight(map, G[i])
+      });
     }
     const out = {
       kind: 'map-floors',

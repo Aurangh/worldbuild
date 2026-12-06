@@ -225,6 +225,8 @@ function ensureLayers(m, extras = [], active) {
   if (!m.layers)
     m.layers = [{ id: 'base', name: 'Base', visible: true, opacity: 1, dm: false, labels: m.labels, struct: m.struct }];
   for (const e of extras) m.layers.push(e);
+  if (m.baseSky != null) m.layers[0].sky = m.baseSky;
+  delete m.baseSky;
   m.activeLayer = m.layers.some(l => l.id === active) ? active : 'base';
   return m;
 }
@@ -275,7 +277,11 @@ function floorSight(m, g) {
     all = k => ls.flatMap(l => l.struct[k] || []);
   const doors = all('doors');
   const blk = lightBlockers({
-    struct: { walls: all('walls'), stairs: all('stairs'), doors: doors.map(d => (d.type === 'secret' ? { ...d, type: 'opening' } : d)) }
+    struct: {
+      walls: all('walls'),
+      stairs: all('stairs'),
+      doors: doors.map(d => (d.type === 'secret' ? { ...d, type: 'opening' } : d))
+    }
   });
   const r = v => Math.round(v * 1000) / 1000;
   return {

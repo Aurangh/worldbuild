@@ -2035,6 +2035,106 @@ Object.assign(STAMPS.altar, { light: 2, lp: 'candle' });
 Object.assign(STAMPS.volcano, { light: 1.5 });
 Object.assign(STAMPS.torch, { lp: 'torch' });
 Object.assign(STAMPS.lantern, { lp: 'hooded' });
+// open flames with nothing round them: a burning deck, a fire on the water, a blaze in the brush.
+// Seen from above the tongues lick outward from a white-hot heart; no shadow, it gives light.
+STAMPS.blaze = {
+  cat: 'camp',
+  name: 'Flames',
+  w: 1.2,
+  h: 1.2,
+  z: 2,
+  hg: 0.1,
+  noShadow: 1,
+  light: 5,
+  lp: 'campfire',
+  lc: '#ff9a40',
+  draw(c, R, rnd) {
+    // the flames lean with the wind: the fire mass drifts downwind and the licks run longer that way
+    const wind = rnd() * 6.283,
+      wx = Math.cos(wind),
+      wy = Math.sin(wind);
+    const blob = (x, y, r, inner, outer) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, inner);
+      g.addColorStop(0.55, outer);
+      g.addColorStop(1, 'rgba(120,20,8,0)');
+      disc(c, x, y, r, g);
+    };
+    // heat haze and the dark red body
+    blob(wx * R * 0.08, wy * R * 0.08, R * 0.55, 'rgba(255,120,40,.35)', 'rgba(200,60,20,.15)');
+    for (let i = 0; i < 14; i++) {
+      const a = rnd() * 6.283,
+        d = R * 0.2 * Math.sqrt(rnd()),
+        k = 1 + 0.6 * Math.max(0, Math.cos(a - wind));
+      blob(
+        Math.cos(a) * d * k + wx * R * 0.06,
+        Math.sin(a) * d * k + wy * R * 0.06,
+        R * (0.14 + rnd() * 0.1),
+        'rgba(236,92,26,.85)',
+        'rgba(176,40,16,.55)'
+      );
+    }
+    // licks: curling tongues, broad at the root and pointed at the tip, each with a hotter tongue inside
+    const lick = (a, len, w0) => {
+      const L0 = len * (1 + 0.55 * Math.max(0, Math.cos(a - wind))),
+        bend = (rnd() - 0.5) * 0.9 + Math.sin(wind - a) * 0.45;
+      const at = (t, L) => {
+        const aa = a + bend * t * t;
+        return [Math.cos(aa) * L * t, Math.sin(aa) * L * t, aa];
+      };
+      [
+        [1, 1, 'rgba(178,40,16,.8)'],
+        [0.74, 0.72, 'rgba(238,100,26,.9)'],
+        [0.5, 0.46, 'rgba(255,178,60,.95)'],
+        [0.28, 0.26, 'rgba(255,238,170,.95)']
+      ].forEach(([kl, kw, col]) => {
+        const L = L0 * kl,
+          W = w0 * kw,
+          left = [],
+          right = [];
+        for (let t = 0; t <= 1.001; t += 0.125) {
+          const [x, y, aa] = at(t, L),
+            wd = W * Math.sin(Math.PI * Math.min(1, (t + 0.18) / 1.18)) * (1 - t * 0.35),
+            nx = -Math.sin(aa),
+            ny = Math.cos(aa);
+          left.push([x + nx * wd, y + ny * wd]);
+          right.push([x - nx * wd, y - ny * wd]);
+        }
+        c.fillStyle = col;
+        c.beginPath();
+        left.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+        right.reverse().forEach(([x, y]) => c.lineTo(x, y));
+        c.closePath();
+        c.fill();
+      });
+    };
+    const nL = 6 + ((rnd() * 3) | 0),
+      off = rnd() * 6.283;
+    for (let i = 0; i < nL; i++)
+      lick(off + (i / nL) * 6.283 + (rnd() - 0.5) * 0.6, R * (0.3 + rnd() * 0.14), R * (0.11 + rnd() * 0.05));
+    // white-hot heart
+    for (let i = 0; i < 4; i++)
+      blob(
+        (rnd() - 0.5) * R * 0.12,
+        (rnd() - 0.5) * R * 0.12,
+        R * (0.1 + rnd() * 0.06),
+        'rgba(255,252,228,.95)',
+        'rgba(255,214,110,.6)'
+      );
+    // embers carried downwind
+    for (let i = 0; i < 9; i++) {
+      const a = wind + (rnd() - 0.5) * 1.8,
+        d = R * (0.36 + rnd() * 0.2);
+      disc(
+        c,
+        Math.cos(a) * d,
+        Math.sin(a) * d,
+        Math.max(0.6, R * (0.01 + rnd() * 0.014)),
+        rnd() < 0.5 ? '#ffd27a' : '#ff8a30'
+      );
+    }
+  }
+};
 const STAMP_KEYS = Object.keys(STAMPS);
 const SCATTER_SETS = {
   current: { name: 'Selected object', keys: null },

@@ -88,7 +88,7 @@ header{overflow-x:auto;overflow-y:hidden}header>*{flex:none}
 .lay{display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-width:0;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);cursor:pointer}
 .lay.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .lay .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}.lay .nm small{color:#e48a8a;margin-left:4px}
-.lay .ctl{display:flex;gap:2px}.lay .ctl button{padding:0 5px;height:22px;font-size:11px}
+.lay .ctl{display:flex;gap:2px}.lay .ctl button{padding:0 5px;height:22px;font-size:11px}.lay .ctl button[data-a=sky]{opacity:.45}.lay .ctl button[data-a=sky].on{opacity:1;border-color:#9fb4e8;color:#dfe8ff}
 .lay input[type=range]{grid-column:1/4;height:16px;margin:0}
 footer{grid-column:1/4;display:flex;gap:18px;align-items:center;padding:0 12px;background:var(--panel);border-top:1px solid var(--line);color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 footer .saved{margin-left:auto}
@@ -136,7 +136,7 @@ dialog .hint{color:var(--dim);font-size:12px;margin-top:8px}
     <button id="bFit" title="Fit map to view (0)">Fit</button>
     <button id="bTop" class="on" title="Show or hide roofs and tree canopies (K). Hidden: see inside buildings; trees leave their shade and trunk">⌂ Roofs &amp; trees</button>
     <select id="seasonSel" title="Season"><option value="spring">🌸 Spring</option><option value="summer" selected>☀ Summer</option><option value="autumn">🍂 Autumn</option><option value="winter">❄ Winter</option></select>
-    <select id="todSel" title="Time of day (N cycles) — fires, braziers, candles, torches, lanterns, windows and lava glow at dusk and night"><option value="day">☀ Day</option><option value="dawn">🌅 Dawn</option><option value="golden">🌇 Golden hour</option><option value="dusk">🌆 Dusk</option><option value="night">☾ Night</option></select>
+    <select id="todSel" title="Time of day (N cycles) — fires, braziers, candles, torches, lanterns, windows and lava glow at dusk and night; Full moon: a low moon in the east, silver light, moonlight through windows"><option value="day">☀ Day</option><option value="dawn">🌅 Dawn</option><option value="golden">🌇 Golden hour</option><option value="dusk">🌆 Dusk</option><option value="night">☾ Night</option><option value="moon">🌕 Full moon</option></select>
     <span class="sp"></span>
     <button id="bSide" title="Show or hide the side panel">☰ Panel</button>
     <button id="bImport">Import project</button>
@@ -329,7 +329,7 @@ dialog .hint{color:var(--dim);font-size:12px;margin-top:8px}
     <label>Include labels</label><input type="checkbox" id="eLabels">
     <label>Roofs &amp; tree canopies</label><input type="checkbox" id="eTop" checked>
     <label>Season</label><select id="eSeason"><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option></select>
-    <label>Time of day</label><select id="eTod"><option value="day">Day</option><option value="dawn">Dawn</option><option value="golden">Golden hour</option><option value="dusk">Dusk</option><option value="night">Night</option></select>
+    <label>Time of day</label><select id="eTod"><option value="day">Day</option><option value="dawn">Dawn</option><option value="golden">Golden hour</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="moon">Full moon</option></select>
   </div>
   <div class="hint" id="eHint"></div>
   <details class="efl" id="eFlBox">

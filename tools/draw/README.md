@@ -57,3 +57,12 @@ The tool as it ships in v1. Changes after v1 are bug fixes unless a new version 
 - **Layers:** overlay layers with opacity and visibility; roofs and tree canopies switch.
 - **Floors:** the base is the lowest floor and a layer marked 🏛 starts the next one up (layers named like *floor*, *level* or *basement* count as floors until you say otherwise); other layers go with the floor below them. Export → *Floors for the tracker* writes one `.floors.json` with an image per floor, lowest first (`kind: map-floors`, `gct: 1`, `grid {cols, rows, px, ft}`, `floors [{id, name, src, walls, doors}]`). `walls` are the pieces that block sight, as `[x1, y1, x2, y2]` in squares (windows, archways, portcullises and shoji let sight through); `doors` are the doors, double doors and secret doors as `{x1, y1, x2, y2, type}`, which the tracker can open and close. The tracker's 🏛 Load floors reads it with no cropping; loading it again after a redraw replaces only the images and walls, and keeps fog, rooms, tokens and door states.
 - **Input:** mouse, keyboard shortcuts, touch and pen (Android tablets).
+
+## Full moon (December 2026)
+
+- **Full moon** time of day: a low moon just risen in the east. Shadows run long to the west; outdoors takes a silver light, edges facing the moon catch a pale rim, fires and lamps still glow warm.
+- **Indoors** stays plain night: under a roof, or, on maps with no roofs, anywhere closed in by walls (cave walls and balustrades never close a room). East-facing windows and archways throw moonlight onto the floor inside, window bars and all.
+- **Open sky** (☾ on each floor in Layers): off means underground or closed in, plain night. Floors named basement, cellar, sewer, cave, crypt, dungeon… start off; the base floor also goes by the map's name.
+- **Water** under the moon is darker than the land, with silver glints in wind-ruffled patches that stop where a moon shadow falls, and a silver surf line along the shore. At every lit time of day, fires and lamps near water leave warm flecks on the ripples.
+- **Flames** object (Camp): open fire with no stones round it, for burning decks, fires on water, blazing brush. It gives campfire light and casts no shadow.
+- Not yet: the tracker's dim-light rule for moonlit floors.

@@ -118,6 +118,7 @@ function drawObjects(ctx, m, P) {
       if (!st) continue;
       const t2 = !SHOW_TOP && st.openAs ? st.openAs : o.t,
         sp = getSprite(t2, o.v, P * o.s, o.c);
+      if (pass === 0 && st.noShadow) continue; // flames give light, they cast no shadow
       if (SHOW_TOP && st.ownShadow && pass === 0) {
         drawOwnShadow(ctx, o, st, P);
         continue;
