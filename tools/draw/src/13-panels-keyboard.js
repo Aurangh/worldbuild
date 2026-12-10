@@ -211,7 +211,7 @@ function buildLayerPanel() {
     const d = document.createElement('div');
     d.className = 'lay' + (l.id === map.activeLayer ? ' on' : '');
     d.title = 'Click to draw on this layer';
-    d.innerHTML = `<input type="checkbox" ${l.visible ? 'checked' : ''} title="Show / hide"><span class="nm"></span><span class="ctl">${base ? '' : '<button data-a="up" title="Move up">▲</button><button data-a="dn" title="Move down">▼</button><button data-a="fl" title="Floor: a new level for the tracker (off = belongs to the floor below, like roofs)">🏛</button><button data-a="dm" title="DM only">DM</button><button data-a="del" title="Delete layer">×</button>'}<button data-a="ren" title="Rename">✎</button></span>${base ? '' : `<input type="range" min="0.1" max="1" step="0.05" value="${l.opacity}" title="Opacity">`}`;
+    d.innerHTML = `<input type="checkbox" ${l.visible ? 'checked' : ''} title="Show / hide"><span class="nm"></span><span class="ctl">${base ? '' : '<button data-a="up" title="Move up">▲</button><button data-a="dn" title="Move down">▼</button><button data-a="fl" title="Floor: a new level for the tracker (off = belongs to the floor below, like roofs)">🏛</button><button data-a="dm" title="DM only">DM</button><button data-a="del" title="Delete layer">×</button>'}${isFloorLayer(map, l) && !l.dm ? `<button data-a="sky" class="${floorSky(map, l) ? 'on' : ''}" title="Open sky: the full moon lights this floor. Off: underground or closed in, plain night (floors named basement, cellar, sewer, cave… start off)">☾</button>` : ''}<button data-a="ren" title="Rename">✎</button></span>${base ? '' : `<input type="range" min="0.1" max="1" step="0.05" value="${l.opacity}" title="Opacity">`}`;
     d.querySelector('.nm').textContent = l.name;
     if (l.dm) {
       const sm = document.createElement('small');
@@ -252,6 +252,13 @@ function buildLayerPanel() {
               buildLayerPanel();
               touchSave();
             }
+            return;
+          }
+          if (a === 'sky') {
+            l.sky = !floorSky(map, l);
+            buildLayerPanel();
+            drawNightView();
+            touchSave();
             return;
           }
           if (a === 'fl') {

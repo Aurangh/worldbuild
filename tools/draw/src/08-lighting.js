@@ -102,9 +102,11 @@ const TOD = {
     light: 0.75,
     wash: 'rgba(255,110,80,.06)'
   },
-  night: { name: 'Night', sun: [0.05, 0.07], sa: 0.22, sat: 0.5, light: 1 }
+  night: { name: 'Night', sun: [0.05, 0.07], sa: 0.22, sat: 0.5, light: 1 },
+  // a low full moon just risen in the east: long shadows to the west, silver light (see 08-moon.js)
+  moon: { name: 'Full moon', sun: [-0.5, 0.03], sa: 0.5, sat: 0.62, light: 1, moon: true }
 };
-const TOD_ORDER = ['day', 'dawn', 'golden', 'dusk', 'night'];
+const TOD_ORDER = ['day', 'dawn', 'golden', 'dusk', 'night', 'moon'];
 function setSun(tod) {
   const t = TOD[tod] || TOD.day;
   SUN.dx = t.sun[0];
@@ -153,8 +155,10 @@ function buildNight(m, P, W, H, k, lr, dm = true, tod = 'night') {
   dark.height = glow.height = H;
   const d = dark.getContext('2d'),
     g = glow.getContext('2d');
-  d.fillStyle = `rgb(${TP.tint || nightColour(k)})`;
+  const moon = TP.moon ? moonContext(m, P, W, H, Ls) : null; // null: no moon, or a floor closed to the sky
+  d.fillStyle = `rgb(${moon ? moonColour(k) : TP.tint || nightColour(k)})`;
   d.fillRect(0, 0, W, H);
+  if (moon) moonLight(moon, d, g, k);
   if (TP.wash) {
     g.fillStyle = TP.wash;
     g.fillRect(0, 0, W, H);
@@ -215,6 +219,10 @@ function buildNight(m, P, W, H, k, lr, dm = true, tod = 'night') {
     d.restore();
     g.restore();
   }
+  moonWindows(moon, d, g);
+  moonWater(moon, d);
+  moonWaterGlow(moon, g);
+  fireOnWater(m, P, W, H, Ls, lights, segs, g, LA);
   // emissive terrain (lava, including recoloured lava)
   // glowing terrain: lava, crystal floors, glowing fungus... each terrain carries its own glow colour
   const emit = TERRAINS.map(t => (t && (t.glow || ((t.gen || t.key) === 'lava' ? '#ffc896' : null))) || null);
