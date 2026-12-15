@@ -234,7 +234,7 @@ code{background:#12141a;padding:0 3px;border-radius:3px}
   </div></div>
   <div class="menu gmonly"><button class="mbtn" title="what the players get: the site, Discord and the player link">🌐 Publish ▾</button><div class="mlist">
     <button id="publishBtn" title="publish the shared area to your site for the players">🌐 Publish to site…</button>
-    <button id="dRoundQuick" title="post map + this round's log to the campaign's Discord channel">📤 Post round to Discord</button>
+    <button id="dRoundQuick" title="post the round header, MAP link and initiative to the campaign's Discord channel">📤 Post round to Discord</button>
     <button id="discordBtn">💬 Discord settings…</button>
     <button id="playerLink" title="copy the player view URL">🔗 Copy player link</button>
   </div></div>
@@ -557,6 +557,7 @@ Sections: use ## Players for read-aloud text the party sees — it ends at the n
   <header><b>✍ Compose post</b>
     <select id="cTpl" title="insert a template"><option value="">template…</option></select>
     <button id="cTplSave" class="ib" title="save the current text as a template">save as template</button>
+    <button id="cRound" class="ib" title="insert the round header, MAP link and initiative spoiler at the top">⚔ round header</button>
     <span style="flex:1"></span>
     <button id="cCopyBB">⧉ BBCode</button><button id="cCopyMD">⧉ Discord</button>
     <button id="cPost" title="post to the Discord webhook">📤 Post</button>
@@ -1459,10 +1460,16 @@ async function discordSendTo(hook,payload,blob,fname){
 async function discordSend(payload,blob,fname){const hook=curHook();
   if(!hook)return msg(st.campaign?'set a Discord webhook for campaign "'+st.campaign+'" first (💬 Discord)':'set a Discord webhook first (💬 Discord)');
   return discordSendTo(hook,payload,blob,fname)}
-async function postRound(){const blob=await new Promise(res=>makePng().toBlob(res,'image/png'));
-  const lines=(st.log||[]).slice(st.logMark||0).map(l=>l.replace(/^R\d+:\s*/,'').replace(/^— (.*) —$/,'**$1**'));let content='**'+st.title+' — Round '+st.round+'**';
-  if(lines.length){let body=lines.join('\n');if(content.length+body.length>1950)body='…'+body.slice(-(1900-content.length));content+='\n'+body}
-  await discordSend({content},blob,(st.title||'map').replace(/\W+/g,'_')+'_r'+st.round+'.png');st.logMark=st.log.length;touch()}
+// round post: header, MAP link, initiative in a spoiler; the rest is written in the composer
+function roundLink(){return st.pubId&&st.pubAt?playLink(st.campaign,st.pubId):''}
+function roundInit(){const s=sorted().filter(t=>t.pc||(onFl(t)&&t.x>=0&&!st.fog[idx(t.x,t.y)]));
+  return s.map(t=>(t.init??0)+' · '+t.name+(t.id===st.turnId?' ◀':'')).join('\n')}
+function roundHead(){const l=roundLink(),i=roundInit();
+  return '[b]'+(st.title||'Scene')+' — Round '+st.round+'[/b]'+(l?'\n[url='+l+']MAP[/url]':'')+(i?'\n[spoiler=Initiative]\n'+i+'\n[/spoiler]':'')}
+async function postRound(){const l=roundLink(),content=bbToMd(roundHead());
+  if(l)return discordSend({content});
+  const blob=await new Promise(res=>makePng().toBlob(res,'image/png'));msg('map not published — the image is attached instead of a MAP link');
+  await discordSend({content},blob,(st.title||'map').replace(/\W+/g,'_')+'_r'+st.round+'.png')}
 function saveSettings(){const v=$('#dHook').value.trim();if(st.campaign)campRec(st.campaign,true).webhook=v;else settings.webhook=v;persistSettings()}
 function fillDiscordModal(){$('#dHook').value=curHook();
   $('#dFor').textContent=st.campaign?'Webhook for campaign "'+st.campaign+'" (channel settings → Integrations → Webhooks)':'Webhook for maps without a campaign (give the map a campaign to keep its own)';
@@ -1866,7 +1873,7 @@ function bbToHtml(s){
      .replace(/\[color=([#\w]+)\]([\s\S]*?)\[\/color\]/gi,(m,c,t)=>'<span style="color:'+esc(c)+'">'+t+'</span>')
      .replace(/\[size=(\d+)\]([\s\S]*?)\[\/size\]/gi,'<span style="font-size:$1px">$2</span>')
      .replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi,'<div class="q">$1</div>')
-     .replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi,'<span class="sp" title="spoiler">$1</span>')
+     .replace(/\[spoiler=([^\]]+)\]\s*([\s\S]*?)\s*\[\/spoiler\]/gi,'<div class="stat">$1</div><div class="sp" title="spoiler">$2</div>').replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi,'<span class="sp" title="spoiler">$1</span>')
      .replace(/\[img\]([\s\S]*?)\[\/img\]/gi,(m,u)=>'<div class="stat">🖼 '+esc(u)+'</div>')
      .replace(/\[url=([^\]]+)\]([\s\S]*?)\[\/url\]/gi,'<u>$2</u>');
   return h.replace(/\n/g,'<br>');
@@ -1876,7 +1883,7 @@ function bbToMd(s){
   t=t.replace(/\[roll\]([^\[]*)\[\/roll\]/gi,(m,d)=>rollMD().replace('{d}',d));
   t=t.replace(/\[b\]([\s\S]*?)\[\/b\]/gi,'**$1**').replace(/\[i\]([\s\S]*?)\[\/i\]/gi,'*$1*')
      .replace(/\[u\]([\s\S]*?)\[\/u\]/gi,'__$1__').replace(/\[s\]([\s\S]*?)\[\/s\]/gi,'~~$1~~')
-     .replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi,'||$1||')
+     .replace(/\[spoiler=([^\]]+)\]\s*([\s\S]*?)\s*\[\/spoiler\]/gi,'$1: ||$2||').replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi,'||$1||')
      .replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi,(m,x)=>x.split('\n').map(l=>'> '+l).join('\n'))
      .replace(/\[color=[^\]]+\]([\s\S]*?)\[\/color\]/gi,'$1')
      .replace(/\[size=\d+\]([\s\S]*?)\[\/size\]/gi,'$1')
@@ -2019,6 +2026,7 @@ $('#cCopyMD').onclick=()=>{const t=bbToMd($('#ctext').value);
 $('#cPost').onclick=async()=>{const body=bbToMd($('#ctext').value).trim();if(!body)return msg('nothing to post');
   if(body.length>1900)return msg('too long for one Discord message ('+body.length+' chars) — split it');
   await discordSend({content:body})};
+$('#cRound').onclick=()=>{const t=$('#ctext'),h=roundHead();t.value=t.value.trim()?h+'\n\n'+t.value:h+'\n\n';if(!roundLink())msg('publish the map to get a MAP link');cRender();t.focus()};
 $('#cCfg').onclick=()=>{const d=$('#ccfg');d.style.display=d.style.display==='flex'?'none':'flex'};
 $('#cRollBB').onchange=e=>{settings.rollBB=e.target.value||'[roll]{d}[/roll]';persistSettings();cRender()};
 $('#cRollMD').onchange=e=>{settings.rollMD=e.target.value||'/roll {d}';persistSettings()};
