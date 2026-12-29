@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Rodrigo Díaz Morales | See LICENSE -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grimoire Ledger · Auranghzeb</title>
+<meta name="description" content="A free character sheet for D&D 3.5 and Pathfinder 1e with wealth-by-level shop, spellbooks and a BBCode post composer. Works offline in your browser.">
+<style>
+:root{--bg:#0f1520;--card:#192233;--line:#2a3548;--fg:#e7ecf4;--mut:#9aa7bb;--accent:#e0b04a;--accent-fg:#1a1405;--link:#7fb4e6;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f4f6fa;--card:#fff;--line:#cdd6e3;--fg:#162033;--mut:#55637a;--accent:#9a6a0c;--accent-fg:#fff;--link:#1d5f9f;color-scheme:light}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:760px;margin:0 auto;padding:28px 0 48px}
+a{color:var(--link)}h1{font:700 30px/1.15 ui-rounded,"Segoe UI",system-ui,sans-serif;margin:8px 0 10px}
+.lead{color:var(--mut);margin:0 0 24px}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h2{margin:0 0 6px;font-size:19px}.card p{margin:0 0 14px;color:var(--mut);font-size:15px}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-fg);text-decoration:none;font-weight:600;padding:9px 16px;border-radius:8px}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ul{padding-left:20px;color:var(--mut)}footer{margin-top:32px;font-size:14px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap}
+</style></head><body><div class="wrap">
+<a href="../">← Maps for your tabletop game</a>
+<h1>Grimoire Ledger</h1>
+<p class="lead">A character sheet with a wealth-by-level shop, spellbook inscription costs and a BBCode post composer for play-by-post games. One file, works offline, and your characters stay in your own browser.</p>
+<div class="cards">
+<div class="card"><h2>D&amp;D 3.5</h2><p>Typed bonuses, gestalt, psionics, Myth-Weavers import, gear shop and spellbooks.</p><a class="btn" href="dnd35.html">Open the 3.5 sheet</a></div>
+<div class="card"><h2>Pathfinder 1e</h2><p>The same sheet with PF1 rules: CMB and CMD, favoured class, traits and skill ranks.</p><a class="btn" href="pf1.html">Open the PF1 sheet</a></div>
+</div>
+<ul><li>Export the sheet as a BBCode forum post, or copy posts for Discord.</li><li>Save and load characters as JSON or Markdown, so you can keep backups.</li><li>Saved characters live in this browser only. Export a backup before clearing site data.</li></ul>
+<footer><a href="../draw/">Map drawing tool</a><a href="https://github.com/Aurangh/worldbuild">GitHub</a><span>MIT licence. Developed with the help of Claude.</span></footer>
+</div></body></html>
